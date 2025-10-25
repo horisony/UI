@@ -60,6 +60,16 @@ export interface SendMessagePayload {
   options?: Record<string, unknown>;
 }
 
+export interface UploadAttachmentResponse {
+  attachment: ChatAttachment & {
+    id?: string;
+    filename?: string;
+    name?: string;
+    size?: number;
+    mime_type?: string;
+  };
+}
+
 export interface ChatMessage {
   message_id: string;
   session_id: string;
@@ -123,6 +133,21 @@ export const deleteSession = async (sessionId: string): Promise<ApiResponse<{ se
   });
 };
 
+export const uploadAttachment = async (
+  sessionId: string,
+  file: File,
+): Promise<ApiResponse<UploadAttachmentResponse>> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('sessionId', sessionId);
+  formData.append('session_id', sessionId);
+
+  return apiRequest<ApiResponse<UploadAttachmentResponse>>(`${BASE_URL}/attachments`, {
+    method: 'POST',
+    body: formData,
+  });
+};
+
 export const sendMessage = async (
   sessionId: string,
   payload: SendMessagePayload,
@@ -178,6 +203,7 @@ const aiDataAnalysisChatService = {
   getMessages,
   getSessionContext,
   searchMessages,
+  uploadAttachment,
 };
 
 export default aiDataAnalysisChatService;

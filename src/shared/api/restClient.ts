@@ -1,9 +1,15 @@
 import httpRequest from './httpClient';
 
 export const getCurrentUserId = (): string => {
-  const storedUserId = localStorage.getItem('userId');
-  if (storedUserId) {
-    return storedUserId;
+  if (typeof window !== 'undefined') {
+    const sessionUserId = window.sessionStorage.getItem('userId');
+    if (sessionUserId && sessionUserId.trim().length > 0) {
+      return sessionUserId;
+    }
+    const storedUserId = window.localStorage.getItem('userId');
+    if (storedUserId && storedUserId.trim().length > 0) {
+      return storedUserId;
+    }
   }
   return '550e8400-e29b-41d4-a716-446655440000';
 };

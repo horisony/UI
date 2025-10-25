@@ -17,12 +17,16 @@ export interface McnOverviewResponse {
     user_id: string;
     user_name: string;
     user_phone: string;
-    role_id: string;
-    role_name: string;
+    role_type?: string;
+    role_id?: string;
+    role_name?: string;
     email?: string | null;
   } | null;
   available_modules?: string[];
-  available_module_labels?: string[];
+  available_module_labels?: Array<{
+    module_id: string;
+    module_label: string;
+  }>;
   permissions_summary?: Array<{
     module_id: string;
     module_label: string;
@@ -100,7 +104,8 @@ export interface TalentListParams {
 }
 
 export interface TalentListItem {
-  talent_id: string;
+  talent_id?: string;
+  employee_id?: string;
   name: string;
   phone: string;
   module_ids?: string[];
@@ -132,16 +137,19 @@ export interface UpdateDepartmentPayload {
   description?: string;
   leader_user_id?: string;
   leader_name?: string;
-  leader_phone?: string;
+  phone?: string;
   contact_phone?: string;
   tags?: string[];
 }
+
+export type CreateDepartmentPayload = UpdateDepartmentPayload;
 
 export interface UpdateMemberPayload {
   operator_id: string;
   name: string;
   phone: string;
   module_ids: string[];
+  department_id?: string;
   email?: string;
   title?: string;
   status?: string;
@@ -156,12 +164,19 @@ export interface UpdateMemberPayload {
   }>;
 }
 
+export interface DeletePayload {
+  operator_id: string;
+  tenant_id?: string;
+}
+
 export const fetchMcnOverview = async (params: {
+  roleType?: string;
   roleId?: string;
 }): Promise<McnOverviewResponse> => {
   const searchParams = new URLSearchParams();
-  if (params.roleId) {
-    searchParams.set('role_id', params.roleId);
+  const roleIdentifier = params.roleType ?? params.roleId;
+  if (roleIdentifier) {
+    searchParams.set('role_type', roleIdentifier);
   }
   const query = searchParams.toString();
   const response = await apiRequest<McnOverviewResponse | { data: McnOverviewResponse }>(
@@ -199,6 +214,10 @@ export const fetchDepartmentEmployees = async (
   const searchParams = new URLSearchParams();
   searchParams.set('page', String(params.page ?? 1));
   searchParams.set('page_size', String(params.pageSize ?? 10));
+  // 后端需要在查询串中携带 department_id
+  if (departmentId) {
+    searchParams.set('department_id', departmentId);
+  }
   if (params.keyword) {
     searchParams.set('keyword', params.keyword);
   }
@@ -224,6 +243,9 @@ export const fetchDepartmentTalents = async (
   const searchParams = new URLSearchParams();
   searchParams.set('page', String(params.page ?? 1));
   searchParams.set('page_size', String(params.pageSize ?? 10));
+  if (departmentId) {
+    searchParams.set('department_id', departmentId);
+  }
   if (params.keyword) {
     searchParams.set('keyword', params.keyword);
   }
@@ -252,6 +274,23 @@ export const updateDepartmentInfo = async (
   });
 };
 
+export const createDepartment = async (payload: CreateDepartmentPayload): Promise<void> => {
+  await apiRequest(`${BASE_URL}/departments`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteDepartment = async (
+  departmentId: string,
+  payload: DeletePayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/departments/${departmentId}`, {
+    method: 'DELETE',
+    body: JSON.stringify(payload),
+  });
+};
+
 export const updateEmployeeInfo = async (
   departmentId: string,
   employeeId: string,
@@ -263,6 +302,27 @@ export const updateEmployeeInfo = async (
   });
 };
 
+export const createDepartmentEmployee = async (
+  departmentId: string,
+  payload: UpdateMemberPayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/departments/${departmentId}/employees`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteDepartmentEmployee = async (
+  departmentId: string,
+  employeeId: string,
+  payload: DeletePayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/departments/${departmentId}/employees/${employeeId}`, {
+    method: 'DELETE',
+    body: JSON.stringify(payload),
+  });
+};
+
 export const updateTalentInfo = async (
   departmentId: string,
   talentId: string,
@@ -270,6 +330,27 @@ export const updateTalentInfo = async (
 ): Promise<void> => {
   await apiRequest(`${BASE_URL}/departments/${departmentId}/talents/${talentId}`, {
     method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const createDepartmentTalent = async (
+  departmentId: string,
+  payload: UpdateMemberPayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/departments/${departmentId}/talents`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteDepartmentTalent = async (
+  departmentId: string,
+  talentId: string,
+  payload: DeletePayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/departments/${departmentId}/talents/${talentId}`, {
+    method: 'DELETE',
     body: JSON.stringify(payload),
   });
 };
@@ -331,6 +412,16 @@ export const updateMcnEmployeeInfo = async (
   });
 };
 
+export const deleteMcnEmployee = async (
+  employeeId: string,
+  payload: DeletePayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/employees/${employeeId}`, {
+    method: 'DELETE',
+    body: JSON.stringify(payload),
+  });
+};
+
 // MCN达人信息更新 - 直接更新MCN达人
 export const updateMcnTalentInfo = async (
   talentId: string,
@@ -339,5 +430,29 @@ export const updateMcnTalentInfo = async (
   await apiRequest(`${BASE_URL}/talents/${talentId}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
+  });
+};
+
+export const deleteMcnTalent = async (
+  talentId: string,
+  payload: DeletePayload,
+): Promise<void> => {
+  await apiRequest(`${BASE_URL}/talents/${talentId}`, {
+    method: 'DELETE',
+    body: JSON.stringify(payload),
+  });
+};
+
+export const importMcnEmployeesExcel = async (formData: FormData): Promise<void> => {
+  await apiRequest(`${BASE_URL}/employees/import/excel`, {
+    method: 'POST',
+    body: formData,
+  });
+};
+
+export const importMcnTalentsExcel = async (formData: FormData): Promise<void> => {
+  await apiRequest(`${BASE_URL}/talents/import/excel`, {
+    method: 'POST',
+    body: formData,
   });
 };

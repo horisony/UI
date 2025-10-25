@@ -16,11 +16,13 @@ import {
   Typography,
   Modal,
   Upload,
+  Popconfirm,
   message,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, ReloadOutlined, ArrowLeftOutlined, UploadOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
+import type { RcFile, UploadFile } from 'antd/es/upload/interface';
 import {
   fetchDepartments,
   fetchDepartmentEmployees,
@@ -32,12 +34,23 @@ import {
   type EmployeeListItem,
   type McnOverviewResponse,
   type TalentListItem,
+  type UpdateDepartmentPayload,
   type UpdateMemberPayload,
   updateDepartmentInfo,
+  createDepartment,
+  deleteDepartment,
   updateEmployeeInfo,
+  createDepartmentEmployee,
+  deleteDepartmentEmployee,
   updateTalentInfo,
+  createDepartmentTalent,
+  deleteDepartmentTalent,
   updateMcnEmployeeInfo,
+  deleteMcnEmployee,
   updateMcnTalentInfo,
+  deleteMcnTalent,
+  importMcnEmployeesExcel,
+  importMcnTalentsExcel,
 } from '../../shared/services/permissionService';
 import type { DepartmentListParams, EmployeeListParams, TalentListParams } from '../../shared/services/permissionService';
 import useAuth from '../auth/hooks/useAuth';
@@ -121,7 +134,8 @@ const PermissionManagementLanding: React.FC = () => {
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
 
   const requestedRoleName = searchParams.get('role') ?? undefined;
-  const requestedRoleId = searchParams.get('role_id') ?? undefined;
+  const requestedRoleType = searchParams.get('role_type') ?? undefined;
+  const isMcnOnlyView = searchParams.get('mcn_only') === '1';
 
   const { user } = useAuth();
   const [overviewLoading, setOverviewLoading] = useState(true);
@@ -132,11 +146,24 @@ const PermissionManagementLanding: React.FC = () => {
   const [departmentDetailTab, setDepartmentDetailTab] = useState<'employee' | 'talent'>('employee');
   const [importModalVisible, setImportModalVisible] = useState(false);
   const [importContext, setImportContext] = useState<'employee' | 'talent'>('employee');
+  const [importFile, setImportFile] = useState<RcFile | null>(null);
+  const [importFileList, setImportFileList] = useState<UploadFile<RcFile>[]>([]);
+  const [importSubmitting, setImportSubmitting] = useState(false);
+  const [createDepartmentModalVisible, setCreateDepartmentModalVisible] = useState(false);
+  const [createDepartmentSubmitting, setCreateDepartmentSubmitting] = useState(false);
+  const [createModalVisible, setCreateModalVisible] = useState(false);
+  const [createContext, setCreateContext] = useState<'employee' | 'talent'>('employee');
+  const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [createTargetDepartment, setCreateTargetDepartment] = useState<{ id: string; name: string } | null>(null);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editContext, setEditContext] = useState<'department' | 'employee' | 'talent' | null>(null);
   const [editTarget, setEditTarget] = useState<DepartmentRecord | MemberRecord | null>(null);
   const [editParentKey, setEditParentKey] = useState<string | null>(null);
   const [editSubmitting, setEditSubmitting] = useState(false);
+  const [deletingDepartmentId, setDeletingDepartmentId] = useState<string | null>(null);
+  const [deletingMemberKey, setDeletingMemberKey] = useState<string | null>(null);
+  const [createDepartmentForm] = Form.useForm();
+  const [createForm] = Form.useForm();
   const [form] = Form.useForm();
   const [departmentList, setDepartmentList] = useState<DepartmentRecord[]>([]);
   const [departmentPagination, setDepartmentPagination] = useState<PaginationState>({ page: 1, pageSize: 10, total: 0 });
@@ -152,8 +179,8 @@ const PermissionManagementLanding: React.FC = () => {
   const [talentError, setTalentError] = useState<string | null>(null);
 
   const loadOverview = useCallback(async () => {
-  const effectiveRoleId = requestedRoleId ?? user?.roles?.[0]?.roleId;
-    if (!effectiveRoleId) {
+    const effectiveRoleType = requestedRoleType ?? user?.roles?.[0]?.roleType;
+    if (!effectiveRoleType) {
       setOverviewLoading(false);
       setOverviewError('缺少角色信息');
       setOverview(null);
@@ -163,7 +190,7 @@ const PermissionManagementLanding: React.FC = () => {
     setOverviewError(null);
     try {
       const response = await fetchMcnOverview({
-        roleId: effectiveRoleId,
+        roleType: effectiveRoleType,
       });
       setOverview(response);
     } catch (err) {
@@ -173,7 +200,7 @@ const PermissionManagementLanding: React.FC = () => {
     } finally {
       setOverviewLoading(false);
     }
-  }, [requestedRoleId, user?.roles]);
+  }, [requestedRoleType, user?.roles]);
 
   useEffect(() => {
     if (!user) {
@@ -183,41 +210,75 @@ const PermissionManagementLanding: React.FC = () => {
   }, [loadOverview, user]);
 
   const resolvedRoleName = useMemo(
-    () => overview?.user?.role_name || requestedRoleName || user?.roles?.[0]?.name || '未提供角色名称',
-    [overview?.user?.role_name, requestedRoleName, user?.roles],
+    () =>
+      overview?.user?.role_name ||
+      overview?.user?.role_type ||
+      requestedRoleName ||
+      user?.roles?.[0]?.name ||
+      user?.roles?.[0]?.roleType ||
+      '未提供角色名称',
+    [overview?.user?.role_name, overview?.user?.role_type, requestedRoleName, user?.roles],
   );
-  const resolvedRoleId = useMemo(
-    () => overview?.user?.role_id || requestedRoleId || user?.roles?.[0]?.roleId || '未提供角色标识',
-    [overview?.user?.role_id, requestedRoleId, user?.roles],
+  const resolvedRoleType = useMemo(
+    () =>
+      overview?.user?.role_type ||
+      overview?.user?.role_id ||
+      requestedRoleType ||
+      user?.roles?.[0]?.roleType ||
+      '未提供角色类型',
+    [overview?.user?.role_id, overview?.user?.role_type, requestedRoleType, user?.roles],
   );
 
-  const availableModules = useMemo(
-    () => overview?.available_modules ?? user?.modules ?? [],
-    [overview?.available_modules, user?.modules],
-  );
   const fallbackModuleIds = useMemo(() => Object.keys(MODULE_LABELS), []);
-  const resolvedModuleIds = useMemo(
-    () => (availableModules.length > 0 ? availableModules : fallbackModuleIds),
-    [availableModules, fallbackModuleIds],
+  const availableModuleLabels = useMemo(
+    () =>
+      overview?.available_module_labels ??
+      fallbackModuleIds.map((id) => ({ module_id: id, module_label: MODULE_LABELS[id] })),
+    [overview?.available_module_labels, fallbackModuleIds],
   );
+
+  const moduleLabelMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    availableModuleLabels.forEach((item) => {
+      const id = item.module_id;
+      if (typeof id === 'string' && id.trim().length > 0) {
+        map[id] = item.module_label ?? MODULE_LABELS[id] ?? id;
+      }
+    });
+    return map;
+  }, [availableModuleLabels]);
+
+  const resolvedModuleIds = useMemo(() => {
+    const idsFromLabels = availableModuleLabels
+      .map((item) => item.module_id)
+      .filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
+    if (idsFromLabels.length > 0) {
+      return idsFromLabels;
+    }
+    const userModules = user?.modules ?? [];
+    if (userModules.length > 0) {
+      return userModules;
+    }
+    return fallbackModuleIds;
+  }, [availableModuleLabels, fallbackModuleIds, user?.modules]);
 
   const moduleOptions = useMemo(
     () =>
       resolvedModuleIds.map((moduleId) => ({
         value: moduleId,
-        label: MODULE_LABELS[moduleId] ?? moduleId,
+        label: moduleLabelMap[moduleId] ?? MODULE_LABELS[moduleId] ?? moduleId,
       })),
-    [resolvedModuleIds],
+    [moduleLabelMap, resolvedModuleIds],
   );
 
-  const labelToModuleId = useMemo(
-    () =>
-      moduleOptions.reduce<Record<string, string>>((acc, option) => {
-        acc[option.label] = option.value as string;
-        return acc;
-      }, {}),
-    [moduleOptions],
-  );
+  const labelToModuleId = useMemo(() => {
+    const map: Record<string, string> = {};
+    moduleOptions.forEach((option) => {
+      const optionLabel = typeof option.label === 'string' ? option.label : `${option.label}`;
+      map[optionLabel] = option.value as string;
+    });
+    return map;
+  }, [moduleOptions]);
 
   const mapModulesToLabels = useCallback(
     (modules: string[]) =>
@@ -251,13 +312,43 @@ const PermissionManagementLanding: React.FC = () => {
     }
   }, [editContext]);
 
-  const lowerRole = `${resolvedRoleName ?? ''}${resolvedRoleId ?? ''}`.toLowerCase();
+  const lowerRole = `${resolvedRoleName ?? ''}${resolvedRoleType ?? ''}`.toLowerCase();
   const isMcnRole = lowerRole.includes('mcn');
   const isDepartmentRole = lowerRole.includes('部门') || lowerRole.includes('department');
   const isBrandRole = lowerRole.includes('brand') || lowerRole.includes('品牌');
-  const isPluscoDepartmentRole = (resolvedRoleId ?? '').toUpperCase() === 'PLUSCO_ROLE_DEPARTMENT';
+  const isPluscoDepartmentRole = (resolvedRoleType ?? '').toUpperCase() === 'PLUSCO_ROLE_DEPARTMENT';
+
+  const resolvedMcnId = useMemo(
+    () => overview?.user?.user_id ?? '',
+    [overview?.user?.user_id],
+  );
+
+  const resolvedImportDepartment = useMemo(
+    () => {
+      if (selectedDepartment) {
+        return {
+          id: selectedDepartment.departmentId,
+          name: selectedDepartment.name,
+        };
+      }
+      if (isDepartmentRole) {
+        const roleIdentifier = overview?.user?.role_type ?? overview?.user?.role_id ?? '';
+        const displayName = overview?.user?.role_name || overview?.user?.role_type || roleIdentifier;
+        return {
+          id: roleIdentifier,
+          name: displayName,
+        };
+      }
+      return { id: '', name: '' };
+    },
+    [isDepartmentRole, overview?.user?.role_id, overview?.user?.role_name, overview?.user?.role_type, selectedDepartment],
+  );
 
   const sidebarOptions = useMemo<SidebarOption[]>(() => {
+    if (isMcnRole && isMcnOnlyView) {
+      return [SIDEBAR_PRESETS.mcnDepartment!];
+    }
+
     if (isMcnRole) {
       if (isDepartmentRole) {
         // 部门账号需要同时管理员工和达人
@@ -279,7 +370,7 @@ const PermissionManagementLanding: React.FC = () => {
     }
 
     return [SIDEBAR_PRESETS.mcnEmployee!];
-  }, [isBrandRole, isDepartmentRole, isMcnRole, isPluscoDepartmentRole]);
+  }, [isBrandRole, isDepartmentRole, isMcnOnlyView, isMcnRole, isPluscoDepartmentRole]);
 
   useEffect(() => {
     if (!sidebarOptions.some((option) => option.key === activeTab)) {
@@ -354,7 +445,7 @@ const PermissionManagementLanding: React.FC = () => {
           page,
           pageSize,
           keyword: extraParams.keyword,
-          moduleId: extraParams.moduleId,
+          ...(extraParams.moduleId ? { moduleId: extraParams.moduleId } : {}),
           status: extraParams.status,
         });
         const items = response.items ?? [];
@@ -365,7 +456,10 @@ const PermissionManagementLanding: React.FC = () => {
             name: item.name,
             phone: item.phone,
             modules: item.module_ids ?? [],
-            moduleLabels: item.module_labels ?? [],
+            moduleLabels:
+              item.module_labels && item.module_labels.length > 0
+                ? item.module_labels
+                : (item.module_ids ?? []).map((m) => moduleLabelMap[m] ?? m),
             departmentId,
           })),
         );
@@ -384,7 +478,7 @@ const PermissionManagementLanding: React.FC = () => {
         setEmployeeLoading(false);
       }
     },
-    [],
+    [resolvedModuleIds],
   );
 
   const loadTalentList = useCallback(
@@ -401,20 +495,26 @@ const PermissionManagementLanding: React.FC = () => {
           page,
           pageSize,
           keyword: extraParams.keyword,
-          moduleId: extraParams.moduleId,
+          ...(extraParams.moduleId ? { moduleId: extraParams.moduleId } : {}),
           status: extraParams.status,
         });
         const items = response.items ?? [];
         setTalentList(
-          items.map((item: TalentListItem) => ({
-            key: item.talent_id,
-            id: item.talent_id,
-            name: item.name,
-            phone: item.phone,
-            modules: item.module_ids ?? [],
-            moduleLabels: item.module_labels ?? [],
-            departmentId,
-          })),
+          items.map((item: TalentListItem, index) => {
+            const resolvedId = item.talent_id ?? item.employee_id ?? `talent-${index}`;
+            return {
+              key: resolvedId,
+              id: resolvedId,
+              name: item.name,
+              phone: item.phone,
+              modules: item.module_ids ?? [],
+              moduleLabels:
+                item.module_labels && item.module_labels.length > 0
+                  ? item.module_labels
+                  : (item.module_ids ?? []).map((m) => moduleLabelMap[m] ?? m),
+              departmentId,
+            };
+          }),
         );
         setTalentPagination({
           page: response.page ?? page,
@@ -431,7 +531,7 @@ const PermissionManagementLanding: React.FC = () => {
         setTalentLoading(false);
       }
     },
-    [],
+    [resolvedModuleIds],
   );
 
   // MCN员工管理 - 直接查询MCN员工列表（用于部门账号）
@@ -448,7 +548,7 @@ const PermissionManagementLanding: React.FC = () => {
           page,
           pageSize,
           keyword: extraParams.keyword,
-          moduleId: extraParams.moduleId,
+          ...(extraParams.moduleId ? { moduleId: extraParams.moduleId } : {}),
           status: extraParams.status,
         });
         const items = response.items ?? [];
@@ -459,7 +559,10 @@ const PermissionManagementLanding: React.FC = () => {
             name: item.name,
             phone: item.phone,
             modules: item.module_ids ?? [],
-            moduleLabels: item.module_labels ?? [],
+            moduleLabels:
+              item.module_labels && item.module_labels.length > 0
+                ? item.module_labels
+                : (item.module_ids ?? []).map((m) => moduleLabelMap[m] ?? m),
             departmentId: '', // MCN员工管理不需要部门ID
           })),
         );
@@ -478,7 +581,7 @@ const PermissionManagementLanding: React.FC = () => {
         setEmployeeLoading(false);
       }
     },
-    [],
+    [resolvedModuleIds],
   );
 
   // MCN达人管理 - 直接查询MCN达人列表（用于部门账号）
@@ -495,20 +598,26 @@ const PermissionManagementLanding: React.FC = () => {
           page,
           pageSize,
           keyword: extraParams.keyword,
-          moduleId: extraParams.moduleId,
+          ...(extraParams.moduleId ? { moduleId: extraParams.moduleId } : {}),
           status: extraParams.status,
         });
         const items = response.items ?? [];
         setTalentList(
-          items.map((item: TalentListItem) => ({
-            key: item.talent_id,
-            id: item.talent_id,
-            name: item.name,
-            phone: item.phone,
-            modules: item.module_ids ?? [],
-            moduleLabels: item.module_labels ?? [],
-            departmentId: '', // MCN达人管理不需要部门ID
-          })),
+          items.map((item: TalentListItem, index) => {
+            const resolvedId = item.talent_id ?? item.employee_id ?? `mcn-talent-${index}`;
+            return {
+              key: resolvedId,
+              id: resolvedId,
+              name: item.name,
+              phone: item.phone,
+              modules: item.module_ids ?? [],
+              moduleLabels:
+                item.module_labels && item.module_labels.length > 0
+                  ? item.module_labels
+                  : (item.module_ids ?? []).map((m) => moduleLabelMap[m] ?? m),
+              departmentId: '', // MCN达人管理不需要部门ID
+            };
+          }),
         );
         setTalentPagination({
           page: response.page ?? page,
@@ -525,7 +634,7 @@ const PermissionManagementLanding: React.FC = () => {
         setTalentLoading(false);
       }
     },
-    [],
+    [resolvedModuleIds],
   );
 
   useEffect(() => {
@@ -632,6 +741,7 @@ const PermissionManagementLanding: React.FC = () => {
         : normalizePermissionsToModules(record.permissions);
       form.setFieldsValue({
         name: record.name,
+        phone: record.leaderPhone ?? undefined,
         modules: [...moduleSelection],
       });
       setEditModalVisible(true);
@@ -654,6 +764,117 @@ const PermissionManagementLanding: React.FC = () => {
       setEditModalVisible(true);
     },
     [form, resolvedModuleIds],
+  );
+
+  const handleDeleteDepartment = useCallback(
+    async (departmentId: string) => {
+      const operatorId = user?.id ?? overview?.user?.user_id ?? '';
+      if (!operatorId) {
+        message.error('缺少操作者信息');
+        return;
+      }
+
+      setDeletingDepartmentId(departmentId);
+      try {
+        await deleteDepartment(departmentId, {
+          operator_id: operatorId,
+          tenant_id: resolvedMcnId || undefined,
+        });
+        message.success('删除部门成功');
+        if (selectedDepartment?.departmentId === departmentId) {
+          setSelectedDepartment(null);
+        }
+        await loadDepartmentList(departmentPagination.page, departmentPagination.pageSize);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : '删除部门失败，请稍后重试';
+        message.error(errorMessage);
+      } finally {
+        setDeletingDepartmentId(null);
+      }
+    },
+    [
+      departmentPagination.page,
+      departmentPagination.pageSize,
+      loadDepartmentList,
+      message,
+      overview?.user?.user_id,
+      resolvedMcnId,
+      selectedDepartment?.departmentId,
+      setSelectedDepartment,
+      user?.id,
+    ],
+  );
+
+  const handleDeleteMember = useCallback(
+    async (context: 'employee' | 'talent', record: MemberRecord, parentKey?: string) => {
+      const operatorId = user?.id ?? overview?.user?.user_id ?? '';
+      if (!operatorId) {
+        message.error('缺少操作者信息');
+        return;
+      }
+
+      const payload = {
+        operator_id: operatorId,
+        tenant_id: resolvedMcnId || undefined,
+      } as const;
+      const targetDepartmentId = parentKey || record.departmentId;
+
+      setDeletingMemberKey(record.key);
+      try {
+        if (context === 'employee') {
+          if (activeTab === 'mcnEmployee' && isDepartmentRole && !targetDepartmentId) {
+            await deleteMcnEmployee(record.id, payload);
+            await loadMcnEmployeeList(employeePagination.page, employeePagination.pageSize);
+          } else if (targetDepartmentId) {
+            await deleteDepartmentEmployee(targetDepartmentId, record.id, payload);
+            await loadEmployeeList(targetDepartmentId, employeePagination.page, employeePagination.pageSize);
+          } else {
+            message.error('缺少部门信息');
+            setDeletingMemberKey(null);
+            return;
+          }
+          message.success('删除员工成功');
+        } else {
+          if (activeTab === 'mcnTalent' && isDepartmentRole && !targetDepartmentId) {
+            await deleteMcnTalent(record.id, payload);
+            await loadMcnTalentList(talentPagination.page, talentPagination.pageSize);
+          } else if (targetDepartmentId) {
+            await deleteDepartmentTalent(targetDepartmentId, record.id, payload);
+            await loadTalentList(targetDepartmentId, talentPagination.page, talentPagination.pageSize);
+          } else {
+            message.error('缺少部门信息');
+            setDeletingMemberKey(null);
+            return;
+          }
+          message.success('删除达人成功');
+        }
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : '删除失败，请稍后重试';
+        message.error(errorMessage);
+      } finally {
+        setDeletingMemberKey(null);
+      }
+    },
+    [
+      activeTab,
+      deleteDepartmentEmployee,
+      deleteDepartmentTalent,
+      deleteMcnEmployee,
+      deleteMcnTalent,
+      employeePagination.page,
+      employeePagination.pageSize,
+      isDepartmentRole,
+      loadEmployeeList,
+      loadMcnEmployeeList,
+      loadMcnTalentList,
+      loadTalentList,
+      message,
+      overview?.user?.user_id,
+      resolvedMcnId,
+      talentPagination.page,
+      talentPagination.pageSize,
+      user?.id,
+    ],
   );
 
   const handleCloseEditModal = useCallback(() => {
@@ -688,6 +909,7 @@ const PermissionManagementLanding: React.FC = () => {
           operator_id: operatorId,
           department_name: newName,
           permission_modules: modules,
+          phone: newPhone ?? undefined,
         });
         await loadDepartmentList(departmentPagination.page, departmentPagination.pageSize);
         setSelectedDepartment((prev) =>
@@ -836,24 +1058,47 @@ const PermissionManagementLanding: React.FC = () => {
       {
         title: '操作',
         key: 'actions',
-        width: 200,
-        render: (_, record) => (
-          <Space>
-            <Button type="link" onClick={() => handleEditDepartment(record)}>
-              编辑信息
-            </Button>
-            <Button
-              type="link"
-              disabled={activeTab !== 'mcnDepartment'}
-              onClick={() => handleViewDetail(record)}
-            >
-              {detailButtonLabel}
-            </Button>
-          </Space>
-        ),
+        width: 260,
+        render: (_, record) => {
+          const disableDepartmentActions = activeTab !== 'mcnDepartment';
+          const deleting = deletingDepartmentId === record.departmentId;
+
+          return (
+            <Space>
+              <Button type="link" onClick={() => handleEditDepartment(record)}>
+                编辑信息
+              </Button>
+              <Button
+                type="link"
+                disabled={disableDepartmentActions}
+                onClick={() => handleViewDetail(record)}
+              >
+                {detailButtonLabel}
+              </Button>
+              <Popconfirm
+                title="确认删除该部门？"
+                okText="确认"
+                cancelText="取消"
+                placement="left"
+                onConfirm={() => handleDeleteDepartment(record.departmentId)}
+                okButtonProps={{ loading: deleting }}
+                disabled={disableDepartmentActions}
+              >
+                <Button
+                  type="link"
+                  danger
+                  disabled={disableDepartmentActions}
+                  loading={deleting}
+                >
+                  删除
+                </Button>
+              </Popconfirm>
+            </Space>
+          );
+        },
       },
     ],
-    [activeTab, detailButtonLabel, handleEditDepartment, handleViewDetail],
+    [activeTab, deletingDepartmentId, detailButtonLabel, handleDeleteDepartment, handleEditDepartment, handleViewDetail],
   );
 
   const employeeColumns = useMemo<ColumnsType<MemberRecord>>(
@@ -875,32 +1120,62 @@ const PermissionManagementLanding: React.FC = () => {
         key: 'phone',
       },
       {
+        title: '模块权限',
+        dataIndex: 'moduleLabels',
+        key: 'moduleLabels',
+        render: (labels: string[]) => (
+          <Space size={[8, 8]} wrap>
+            {(labels ?? []).map((lbl) => (
+              <Tag key={lbl} color="blue">
+                {lbl}
+              </Tag>
+            ))}
+          </Space>
+        ),
+      },
+      {
         title: '操作',
         key: 'actions',
         width: 160,
         render: (_, record) => {
           const parentKey = selectedDepartment?.departmentId;
           // 对于MCN员工管理Tab下的部门账号，不需要parentKey
-          const canEdit = (activeTab === 'mcnEmployee' && isDepartmentRole) || parentKey;
+          const canManage = (activeTab === 'mcnEmployee' && isDepartmentRole) || Boolean(parentKey);
+          const deleting = deletingMemberKey === record.key;
           
           return (
             <Space>
               <Button
                 type="link"
-                disabled={!canEdit}
+                disabled={!canManage}
                 onClick={() => handleEditMember('employee', record, parentKey)}
               >
                 编辑信息
               </Button>
-              <Button type="link" danger>
-                删除
-              </Button>
+              <Popconfirm
+                title="确认删除该员工？"
+                okText="确认"
+                cancelText="取消"
+                placement="left"
+                onConfirm={() => handleDeleteMember('employee', record, parentKey)}
+                okButtonProps={{ loading: deleting }}
+                disabled={!canManage}
+              >
+                <Button
+                  type="link"
+                  danger
+                  disabled={!canManage}
+                  loading={deleting}
+                >
+                  删除
+                </Button>
+              </Popconfirm>
             </Space>
           );
         },
       },
     ],
-    [activeTab, isDepartmentRole, handleEditMember, selectedDepartment?.departmentId],
+    [activeTab, deletingMemberKey, handleDeleteMember, handleEditMember, isDepartmentRole, selectedDepartment?.departmentId],
   );
 
   const talentColumns = useMemo<ColumnsType<MemberRecord>>(
@@ -922,61 +1197,317 @@ const PermissionManagementLanding: React.FC = () => {
         key: 'phone',
       },
       {
+        title: '模块权限',
+        dataIndex: 'moduleLabels',
+        key: 'moduleLabels',
+        render: (labels: string[]) => (
+          <Space size={[8, 8]} wrap>
+            {(labels ?? []).map((lbl) => (
+              <Tag key={lbl} color="blue">
+                {lbl}
+              </Tag>
+            ))}
+          </Space>
+        ),
+      },
+      {
         title: '操作',
         key: 'actions',
         width: 160,
         render: (_, record) => {
           const parentKey = selectedDepartment?.departmentId;
           // 对于MCN达人管理Tab下的部门账号，不需要parentKey
-          const canEdit = (activeTab === 'mcnTalent' && isDepartmentRole) || parentKey;
+          const canManage = (activeTab === 'mcnTalent' && isDepartmentRole) || Boolean(parentKey);
+          const deleting = deletingMemberKey === record.key;
           
           return (
             <Space>
               <Button
                 type="link"
-                disabled={!canEdit}
+                disabled={!canManage}
                 onClick={() => handleEditMember('talent', record, parentKey)}
               >
                 编辑信息
               </Button>
-              <Button type="link" danger>
-                删除
-              </Button>
+              <Popconfirm
+                title="确认删除该达人？"
+                okText="确认"
+                cancelText="取消"
+                placement="left"
+                onConfirm={() => handleDeleteMember('talent', record, parentKey)}
+                okButtonProps={{ loading: deleting }}
+                disabled={!canManage}
+              >
+                <Button
+                  type="link"
+                  danger
+                  disabled={!canManage}
+                  loading={deleting}
+                >
+                  删除
+                </Button>
+              </Popconfirm>
             </Space>
           );
         },
       },
     ],
-    [activeTab, isDepartmentRole, handleEditMember, selectedDepartment?.departmentId],
+    [activeTab, deletingMemberKey, handleDeleteMember, handleEditMember, isDepartmentRole, selectedDepartment?.departmentId],
   );
-
-  const uploadProps = useMemo(() => ({
-    name: 'file',
-    accept: '.xls,.xlsx',
-    maxCount: 1,
-    showUploadList: false,
-    customRequest: (options: any) => {
-      const { onSuccess, onError, file } = options;
-      window.setTimeout(() => {
-        if (file) {
-          message.success('文件上传成功，正在解析');
-          onSuccess?.({}, file);
-        } else {
-          message.error('文件上传失败');
-          onError?.(new Error('Upload failed'));
-        }
-      }, 600);
-    },
-  }), []);
 
   const handleOpenImport = useCallback((context: 'employee' | 'talent') => {
     setImportContext(context);
+    setImportFile(null);
+    setImportFileList([]);
+    setImportSubmitting(false);
     setImportModalVisible(true);
   }, []);
 
   const handleCloseImport = useCallback(() => {
     setImportModalVisible(false);
+    setImportFile(null);
+    setImportFileList([]);
+    setImportSubmitting(false);
   }, []);
+
+  const handleImportBeforeUpload = useCallback((file: RcFile) => {
+    setImportFile(file);
+    setImportFileList([
+      {
+        uid: file.uid,
+        name: file.name,
+        status: 'done',
+        size: file.size,
+        originFileObj: file,
+      },
+    ]);
+    return false;
+  }, []);
+
+  const handleRemoveImportFile = useCallback(() => {
+    setImportFile(null);
+    setImportFileList([]);
+  }, []);
+
+  const handleOpenCreateDepartment = useCallback(() => {
+    setCreateDepartmentModalVisible(true);
+    setCreateDepartmentSubmitting(false);
+    createDepartmentForm.resetFields();
+    createDepartmentForm.setFieldsValue({
+      modules: [...resolvedModuleIds],
+    });
+  }, [createDepartmentForm, resolvedModuleIds]);
+
+  const handleCloseCreateDepartment = useCallback(() => {
+    setCreateDepartmentModalVisible(false);
+    setCreateDepartmentSubmitting(false);
+    createDepartmentForm.resetFields();
+  }, [createDepartmentForm]);
+
+  const handleSubmitCreateDepartment = useCallback(async () => {
+    try {
+      const values = await createDepartmentForm.validateFields();
+      const operatorId = user?.id ?? overview?.user?.user_id ?? '';
+      if (!operatorId) {
+        message.error('缺少操作者信息');
+        return;
+      }
+
+      setCreateDepartmentSubmitting(true);
+      const payload = {
+        operator_id: operatorId,
+        department_name: values.name as string,
+        permission_modules: ((values.modules as string[]) ?? []).filter(Boolean),
+        phone: (values.phone as string | undefined) || undefined,
+      } satisfies UpdateDepartmentPayload;
+
+      await createDepartment(payload);
+      await loadDepartmentList(departmentPagination.page, departmentPagination.pageSize);
+      message.success('新增部门成功');
+      handleCloseCreateDepartment();
+    } catch (err: any) {
+      if (err?.errorFields) {
+        return;
+      }
+      const errorMessage = err instanceof Error ? err.message : '新增部门失败，请稍后重试';
+      message.error(errorMessage);
+    } finally {
+      setCreateDepartmentSubmitting(false);
+    }
+  }, [
+    createDepartmentForm,
+    createDepartment,
+    departmentPagination.page,
+    departmentPagination.pageSize,
+    handleCloseCreateDepartment,
+    loadDepartmentList,
+    message,
+    overview?.user?.user_id,
+    user?.id,
+  ]);
+
+  const handleOpenCreateMember = useCallback(
+    (context: 'employee' | 'talent', department?: { id: string; name: string }) => {
+      const targetDepartment = department ?? null;
+      if (!targetDepartment?.id) {
+        message.error('请先选择部门或确认当前账号所属部门');
+        return;
+      }
+
+      setCreateContext(context);
+      setCreateTargetDepartment(targetDepartment);
+      setCreateModalVisible(true);
+      setCreateSubmitting(false);
+      createForm.resetFields();
+    },
+    [createForm],
+  );
+
+  const handleCloseCreateMember = useCallback(() => {
+    setCreateModalVisible(false);
+    setCreateSubmitting(false);
+    setCreateTargetDepartment(null);
+    createForm.resetFields();
+  }, [createForm]);
+
+  const handleSubmitCreateMember = useCallback(async () => {
+    try {
+      const values = await createForm.validateFields();
+      const operatorId = user?.id ?? overview?.user?.user_id ?? '';
+      if (!operatorId) {
+        message.error('缺少操作者信息');
+        return;
+      }
+      if (!createTargetDepartment?.id) {
+        message.error('缺少部门信息');
+        return;
+      }
+
+      const payload = {
+        operator_id: operatorId,
+        name: values.name as string,
+        phone: values.phone as string,
+        module_ids: (values.modules as string[]) ?? [],
+        department_id: createTargetDepartment.id,
+      } satisfies UpdateMemberPayload;
+
+      setCreateSubmitting(true);
+      if (createContext === 'employee') {
+        await createDepartmentEmployee(createTargetDepartment.id, payload);
+        if (activeTab === 'mcnEmployee' && isDepartmentRole) {
+          await loadMcnEmployeeList(employeePagination.page, employeePagination.pageSize);
+        } else {
+          await loadEmployeeList(createTargetDepartment.id, employeePagination.page, employeePagination.pageSize);
+        }
+        message.success('新增员工成功');
+      } else {
+        await createDepartmentTalent(createTargetDepartment.id, payload);
+        if (activeTab === 'mcnTalent' && isDepartmentRole) {
+          await loadMcnTalentList(talentPagination.page, talentPagination.pageSize);
+        } else {
+          await loadTalentList(createTargetDepartment.id, talentPagination.page, talentPagination.pageSize);
+        }
+        message.success('新增达人成功');
+      }
+
+      handleCloseCreateMember();
+    } catch (err: any) {
+      if (err?.errorFields) {
+        return;
+      }
+      const messageText = err instanceof Error ? err.message : '新增失败，请稍后重试';
+      message.error(messageText);
+    } finally {
+      setCreateSubmitting(false);
+    }
+  }, [
+    activeTab,
+    createContext,
+    createForm,
+    createTargetDepartment,
+    employeePagination.page,
+    employeePagination.pageSize,
+    handleCloseCreateMember,
+    isDepartmentRole,
+    loadEmployeeList,
+    loadMcnEmployeeList,
+    loadMcnTalentList,
+    loadTalentList,
+    overview?.user?.user_id,
+    talentPagination.page,
+    talentPagination.pageSize,
+    user?.id,
+    createDepartmentEmployee,
+    createDepartmentTalent,
+  ]);
+
+  const handleConfirmImport = useCallback(async () => {
+    if (!importFile) {
+      message.error('请选择要上传的 Excel 文件');
+      return;
+    }
+
+    if (!resolvedMcnId) {
+      message.error('缺少 MCN 主体信息，请刷新后重试');
+      return;
+    }
+
+    if (!resolvedImportDepartment.id) {
+      message.error('请先选择部门或确认当前账号所属部门');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('mcn_id', resolvedMcnId);
+    formData.append('department_id', resolvedImportDepartment.id);
+    formData.append('excel', importFile);
+
+    setImportSubmitting(true);
+    try {
+      if (importContext === 'employee') {
+        await importMcnEmployeesExcel(formData);
+        if (activeTab === 'mcnEmployee' && isDepartmentRole) {
+          await loadMcnEmployeeList(employeePagination.page, employeePagination.pageSize);
+        } else if (resolvedImportDepartment.id) {
+          await loadEmployeeList(resolvedImportDepartment.id, employeePagination.page, employeePagination.pageSize);
+        }
+        message.success('批量新增员工成功');
+      } else {
+        await importMcnTalentsExcel(formData);
+        if (activeTab === 'mcnTalent' && isDepartmentRole) {
+          await loadMcnTalentList(talentPagination.page, talentPagination.pageSize);
+        } else if (resolvedImportDepartment.id) {
+          await loadTalentList(resolvedImportDepartment.id, talentPagination.page, talentPagination.pageSize);
+        }
+        message.success('批量新增达人成功');
+      }
+      handleCloseImport();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '导入失败，请稍后重试';
+      message.error(errorMessage);
+    } finally {
+      setImportSubmitting(false);
+    }
+  }, [
+    activeTab,
+    employeePagination.page,
+    employeePagination.pageSize,
+    handleCloseImport,
+    importMcnEmployeesExcel,
+    importMcnTalentsExcel,
+    importContext,
+    importFile,
+    isDepartmentRole,
+    loadEmployeeList,
+    loadMcnEmployeeList,
+    loadMcnTalentList,
+    loadTalentList,
+    message,
+    resolvedImportDepartment.id,
+    resolvedMcnId,
+    talentPagination.page,
+    talentPagination.pageSize,
+  ]);
 
   const renderDepartmentTable = () => (
     <>
@@ -1159,7 +1690,7 @@ const PermissionManagementLanding: React.FC = () => {
             <>
               <Descriptions column={3} bordered size="small">
                 <Descriptions.Item label="角色名称">{resolvedRoleName}</Descriptions.Item>
-                <Descriptions.Item label="角色标识">{resolvedRoleId}</Descriptions.Item>
+                <Descriptions.Item label="角色类型">{resolvedRoleType}</Descriptions.Item>
                 <Descriptions.Item label="联系电话">
                   {overview?.user?.user_phone ?? overview?.contact_phone ?? user?.phone ?? '未提供手机号'}
                 </Descriptions.Item>
@@ -1211,7 +1742,16 @@ const PermissionManagementLanding: React.FC = () => {
                           员工权限管理
                         </Title>
                         <Space>
-                          <Button type="primary" icon={<PlusOutlined />}>
+                          <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            onClick={() =>
+                              handleOpenCreateMember('employee', {
+                                id: selectedDepartment.departmentId,
+                                name: selectedDepartment.name,
+                              })
+                            }
+                          >
                             新增员工
                           </Button>
                           <Button icon={<UploadOutlined />} onClick={() => handleOpenImport('employee')}>
@@ -1228,7 +1768,16 @@ const PermissionManagementLanding: React.FC = () => {
                           MCN 达人管理
                         </Title>
                         <Space>
-                          <Button type="primary" icon={<PlusOutlined />}>
+                          <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            onClick={() =>
+                              handleOpenCreateMember('talent', {
+                                id: selectedDepartment.departmentId,
+                                name: selectedDepartment.name,
+                              })
+                            }
+                          >
                             新增达人
                           </Button>
                           <Button icon={<UploadOutlined />} onClick={() => handleOpenImport('talent')}>
@@ -1248,7 +1797,11 @@ const PermissionManagementLanding: React.FC = () => {
                       MCN 员工管理
                     </Title>
                     <Space>
-                      <Button type="primary" icon={<PlusOutlined />}>
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => handleOpenCreateMember('employee', resolvedImportDepartment)}
+                      >
                         新增员工
                       </Button>
                       <Button icon={<UploadOutlined />} onClick={() => handleOpenImport('employee')}>
@@ -1266,7 +1819,11 @@ const PermissionManagementLanding: React.FC = () => {
                       MCN 达人管理
                     </Title>
                     <Space>
-                      <Button type="primary" icon={<PlusOutlined />}>
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => handleOpenCreateMember('talent', resolvedImportDepartment)}
+                      >
                         新增达人
                       </Button>
                       <Button icon={<UploadOutlined />} onClick={() => handleOpenImport('talent')}>
@@ -1282,7 +1839,7 @@ const PermissionManagementLanding: React.FC = () => {
                     <Title level={5} style={{ margin: 0 }}>
                       {tableTitle}
                     </Title>
-                    <Button type="primary" icon={<PlusOutlined />}>
+                    <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenCreateDepartment}>
                       添加部门
                     </Button>
                   </div>
@@ -1305,6 +1862,93 @@ const PermissionManagementLanding: React.FC = () => {
           )}
         </Card>
         <Modal
+          open={createDepartmentModalVisible}
+          title="添加部门"
+          okText="确定"
+          cancelText="取消"
+          onCancel={handleCloseCreateDepartment}
+          onOk={handleSubmitCreateDepartment}
+          confirmLoading={createDepartmentSubmitting}
+          destroyOnClose
+        >
+          <Form form={createDepartmentForm} layout="vertical">
+            <Form.Item
+              label="部门名称"
+              name="name"
+              rules={[{ required: true, message: '请输入部门名称' }, { max: 30, message: '名称长度需在 30 个字符以内' }]}
+            >
+              <Input placeholder="请输入部门名称" />
+            </Form.Item>
+            <Form.Item
+              label="负责人手机号"
+              name="phone"
+              rules={[{ pattern: /^1\d{10}$/, message: '请输入有效的 11 位手机号' }]}
+            >
+              <Input placeholder="请输入负责人手机号（可选）" />
+            </Form.Item>
+            <Form.Item
+              label="模块权限"
+              name="modules"
+              rules={[{ required: true, message: '请选择至少一个模块权限' }]}
+            >
+              <Checkbox.Group options={moduleOptions} style={{ display: 'flex', flexDirection: 'column', gap: 8 }} />
+            </Form.Item>
+          </Form>
+        </Modal>
+        <Modal
+          open={createModalVisible}
+          title={createContext === 'employee' ? '新增员工' : '新增达人'}
+          okText="确定"
+          cancelText="取消"
+          onCancel={handleCloseCreateMember}
+          onOk={handleSubmitCreateMember}
+          confirmLoading={createSubmitting}
+          destroyOnClose
+        >
+          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+            {createTargetDepartment?.id && (
+              <Alert
+                type="info"
+                showIcon
+                message={`所属部门：${createTargetDepartment.name}`}
+                description={`部门 ID：${createTargetDepartment.id}`}
+              />
+            )}
+            <Form form={createForm} layout="vertical">
+              <Form.Item
+                label={createContext === 'employee' ? '员工姓名' : '达人姓名'}
+                name="name"
+                rules={[
+                  { required: true, message: createContext === 'employee' ? '请输入员工姓名' : '请输入达人姓名' },
+                  { max: 30, message: '名称长度需在 30 个字符以内' },
+                ]}
+              >
+                <Input placeholder={createContext === 'employee' ? '请输入员工姓名' : '请输入达人姓名'} />
+              </Form.Item>
+              <Form.Item
+                label="手机号"
+                name="phone"
+                rules={[
+                  { required: true, message: '请输入手机号' },
+                  { pattern: /^1\d{10}$/, message: '请输入有效的 11 位手机号' },
+                ]}
+              >
+                <Input placeholder="请输入手机号" />
+              </Form.Item>
+              <Form.Item
+                label="模块权限"
+                name="modules"
+                rules={[{ required: true, message: '请选择至少一个模块权限' }]}
+              >
+                <Checkbox.Group
+                  options={moduleOptions}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+                />
+              </Form.Item>
+            </Form>
+          </Space>
+        </Modal>
+        <Modal
           open={editModalVisible}
           title={editModalTitle}
           okText="确定"
@@ -1326,18 +1970,16 @@ const PermissionManagementLanding: React.FC = () => {
               <Input placeholder={editContext === 'department' ? '请输入部门名称' : '请输入姓名'} />
             </Form.Item>
 
-            {editContext !== 'department' && (
-              <Form.Item
-                label="手机号"
-                name="phone"
-                rules={[
-                  { required: true, message: '请输入手机号' },
-                  { pattern: /^1\d{10}$/, message: '请输入有效的 11 位手机号' },
-                ]}
-              >
-                <Input placeholder="请输入手机号" />
-              </Form.Item>
-            )}
+            <Form.Item
+              label={editContext === 'department' ? '负责人手机号' : '手机号'}
+              name="phone"
+              rules={[
+                ...(editContext === 'department' ? [] : [{ required: true, message: '请输入手机号' }]),
+                { pattern: /^1\d{10}$/, message: '请输入有效的 11 位手机号' },
+              ]}
+            >
+              <Input placeholder={editContext === 'department' ? '请输入负责人手机号（可选）' : '请输入手机号'} />
+            </Form.Item>
 
             <Form.Item
               label="模块权限"
@@ -1354,21 +1996,46 @@ const PermissionManagementLanding: React.FC = () => {
         <Modal
           open={importModalVisible}
           title={importContext === 'employee' ? '导入员工信息' : '导入达人信息'}
+          cancelText="取消"
+          okText="确定"
           onCancel={handleCloseImport}
-          footer={null}
+          onOk={handleConfirmImport}
+          confirmLoading={importSubmitting}
+          okButtonProps={{ disabled: !importFile || !resolvedMcnId || !resolvedImportDepartment.id }}
         >
           <Space direction="vertical" size="middle" style={{ width: '100%' }}>
             <Typography.Paragraph>
               支持上传 Excel（.xls / .xlsx）文件导入{importContext === 'employee' ? '员工' : '达人'}信息。
             </Typography.Paragraph>
-            <Upload {...uploadProps}>
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              所属主体：{resolvedMcnId ?? '暂无主体 ID'}
+            </Typography.Paragraph>
+            <Typography.Paragraph type="secondary" style={{ marginTop: -8 }}>
+              所属部门：{resolvedImportDepartment.id ? `${resolvedImportDepartment.name}（ID：${resolvedImportDepartment.id}）` : '请先选择部门'}
+            </Typography.Paragraph>
+            <Upload
+              accept=".xls,.xlsx"
+              maxCount={1}
+              fileList={importFileList}
+              beforeUpload={handleImportBeforeUpload}
+              onRemove={() => {
+                handleRemoveImportFile();
+                return true;
+              }}
+            >
               <Button type="primary" icon={<UploadOutlined />}>
-                选择文件上传
+                {importFile ? '重新选择文件' : '选择文件上传'}
               </Button>
             </Upload>
-            <Typography.Paragraph type="secondary">
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
               文件模板可包含 ID、姓名、手机号等字段，上传后系统将进行格式校验。
             </Typography.Paragraph>
+            <Alert
+              type="info"
+              showIcon
+              message="上传说明"
+              description="请确保 Excel 表头与系统字段一致，导入成功后将自动刷新列表。"
+            />
           </Space>
         </Modal>
       </main>

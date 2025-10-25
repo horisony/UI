@@ -1,7 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-type RoleType = 'mcn_talent' | 'brand' | 'mcn';
+type RoleType =
+  | 'plusco_role_department'
+  | 'plusco_role_mcn'
+  | 'plusco_role_super_admin'
+  | 'plusco_role_mcn_employee'
+  | 'plusco_brand'
+  | 'plusco_mcn_talent';
+
+const DEFAULT_ROLE: RoleType = 'plusco_role_mcn';
 type QuoteType = 'CPM' | 'CPC' | 'CPA';
 type ProjectStatus = 'accepted' | 'pending' | 'in_progress' | 'completed' | 'cancelled';
 type TimeRange = '7days' | '30days' | '3months';
@@ -39,6 +47,34 @@ type RoleInfoMap = {
   mcn_talent: TalentRoleInfo;
   brand: BrandRoleInfo;
   mcn: McnRoleInfo;
+};
+
+type RoleCategory = 'brand' | 'mcn' | 'mcn_talent';
+
+const MCN_ROLES: ReadonlyArray<RoleType> = [
+  'plusco_role_mcn',
+  'plusco_role_department',
+  'plusco_role_super_admin',
+  'plusco_role_mcn_employee',
+];
+
+const isBrandRole = (role: RoleType): role is 'plusco_brand' => role === 'plusco_brand';
+
+const isMcnTalentRole = (role: RoleType): role is 'plusco_mcn_talent' => role === 'plusco_mcn_talent';
+
+const isMcnRole = (role: RoleType): boolean => MCN_ROLES.includes(role);
+
+const getRoleCategory = (role: RoleType): RoleCategory => {
+  if (isBrandRole(role)) {
+    return 'brand';
+  }
+  if (isMcnTalentRole(role)) {
+    return 'mcn_talent';
+  }
+  if (isMcnRole(role)) {
+    return 'mcn';
+  }
+  return 'mcn';
 };
 
 interface ProjectBrand {
@@ -161,10 +197,10 @@ interface CommercialApiService {
 
 // 角色信息卡片组件
 const RoleInfoCard: React.FC<RoleInfoCardProps> = ({ role }) => {
-  const [isExpanded, setIsExpanded] = React.useState(false);
-  
-  const roleInfo: RoleInfoMap = {
-    'mcn_talent': {
+  const roleCategory = getRoleCategory(role);
+
+  const roleInfoByCategory: RoleInfoMap = {
+    mcn_talent: {
       title: 'test',
       id: 'ID 12134234',
       description: '大牌名人',
@@ -187,7 +223,7 @@ const RoleInfoCard: React.FC<RoleInfoCardProps> = ({ role }) => {
         }
       ]
     },
-    'brand': {
+    brand: {
       title: '小米',
       stats: {
         followers: '10.3亿',
@@ -222,7 +258,7 @@ const RoleInfoCard: React.FC<RoleInfoCardProps> = ({ role }) => {
         }
       ]
     },
-    'mcn': {
+    mcn: {
       title: '无忧传媒',
       subtitle: '北京无忧传媒传媒有限公司',
       description: '简介：无忧传媒成立于北京顺义，2017-2018年在杭州、成都、广州、上海、重庆、长沙、武汉、合肥、海南、香港等50城建立分公司或办事处。五年来公司规模迅速扩大，签约领域内容博主超300位，短视频内容博主超1000位，涵盖汽车、美妆、母婴、美食、宠物、时尚搭配、穿搭、旅行等垂直领域。分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析分析',
@@ -230,129 +266,123 @@ const RoleInfoCard: React.FC<RoleInfoCardProps> = ({ role }) => {
         followers: '10.3亿',
         creators: '592'
       }
-    },
+    }
   };
 
-  if (role === 'brand') {
-    const info = roleInfo[role];
-    return (
-      <div style={styles.roleInfoCard}>
-        <div style={styles.brandHeader}>
-          <div style={styles.brandTitleSection}>
-            <img 
-              src="/PLUSCO-LOGO.jpg" 
-              alt="Brand Logo" 
-              style={styles.brandLogo}
-            />
-            <div style={styles.brandTitleInfo}>
-              <h3 style={styles.brandTitle}>{info.title}</h3>
+  switch (roleCategory) {
+    case 'brand': {
+      const info = roleInfoByCategory.brand;
+      return (
+        <div style={styles.roleInfoCard}>
+          <div style={styles.brandHeader}>
+            <div style={styles.brandTitleSection}>
+              <img
+                src="/PLUSCO-LOGO.jpg"
+                alt="Brand Logo"
+                style={styles.brandLogo}
+              />
+              <div style={styles.brandTitleInfo}>
+                <h3 style={styles.brandTitle}>{info.title}</h3>
+              </div>
             </div>
           </div>
-        </div>
-        
-        {/* 第一行分类信息 */}
-        <div style={styles.mcnCategoriesRow}>
-          {info.categories.map((category, index) => (
-            <div key={index} style={styles.mcnCategory}>
-              <span style={styles.mcnCategoryTitle}>{category.title}</span>
-              <div style={styles.mcnTagsContainer}>
-                {category.tags.map((tag, tagIndex) => (
-                  <span key={tagIndex} style={styles.mcnTag}>{tag}</span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        
-        {/* 第二行分类信息 */}
-        <div style={styles.mcnCategoriesRow}>
-          {info.bottomCategories.map((category, index) => (
-            <div key={index} style={styles.mcnCategory}>
-              <span style={styles.mcnCategoryTitle}>{category.title}</span>
-              <div style={styles.mcnTagsContainer}>
-                {category.tags.map((tag, tagIndex) => (
-                  <span key={tagIndex} style={styles.mcnTag}>{tag}</span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
 
-  // MCN机构使用特殊布局（无忧传媒样式）
-  if (role === 'mcn') {
-    const info = roleInfo[role];
-    return (
-      <div style={styles.roleInfoCard}>
-        <div style={styles.brandHeader}>
-          <div style={styles.brandTitleSection}>
-            <img 
-              src="/PLUSCO-LOGO.jpg" 
-              alt="MCN Logo" 
-              style={styles.brandLogo}
-            />
-            <div style={styles.brandTitleInfo}>
-              <h3 style={styles.brandTitle}>{info.title}</h3>
-              {info.subtitle && <p style={styles.brandSubtitle}>{info.subtitle}</p>}
-            </div>
-          </div>
-          <div style={styles.brandStats}>
-            <div style={styles.brandStatItem}>
-              <span style={styles.brandStatLabel}>粉丝数</span>
-              <span style={styles.brandStatValue}>{info.stats.followers}</span>
-            </div>
-            <div style={styles.brandStatItem}>
-              <span style={styles.brandStatLabel}>签约人数</span>
-              <span style={styles.brandStatValue}>{info.stats.creators}</span>
-            </div>
-          </div>
-        </div>
-        <div style={styles.brandDescription}>
-          <p style={styles.brandDescriptionText}>{info.description}</p>
-        </div>
-      </div>
-    );
-  }
-
-  // MCN达人使用特殊布局
-  if (role === 'mcn_talent') {
-    const info = roleInfo[role];
-    return (
-      <div style={styles.roleInfoCard}>
-        <div style={styles.talentHorizontalLayout}>
-          {/* 左侧：头像和基本信息 */}
-          <div style={styles.talentBasicInfo}>
-            <img 
-              src="/PLUSCO-LOGO.jpg" 
-              alt="Talent Avatar" 
-              style={styles.talentAvatar}
-            />
-            <div style={styles.talentInfo}>
-              <div style={styles.talentNameRow}>
-                <h3 style={styles.talentName}>{info.title}</h3>
-                <span style={styles.talentId}>{info.id}</span>
-              </div>
-              <p style={styles.talentDescription}>{info.description}</p>
-            </div>
-          </div>
-          
-          {/* 中间：业务信息 */}
-          <div style={styles.talentBusinessInfo}>
+          <div style={styles.mcnCategoriesRow}>
             {info.categories.map((category, index) => (
-              <div key={index} style={styles.talentBusinessItem}>
-                <span style={styles.talentDetailLabel}>{category.title}</span>
-                <span style={styles.talentDetailContent}>{category.content}</span>
+              <div key={index} style={styles.mcnCategory}>
+                <span style={styles.mcnCategoryTitle}>{category.title}</span>
+                <div style={styles.mcnTagsContainer}>
+                  {category.tags.map((tag, tagIndex) => (
+                    <span key={tagIndex} style={styles.mcnTag}>{tag}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={styles.mcnCategoriesRow}>
+            {info.bottomCategories.map((category, index) => (
+              <div key={index} style={styles.mcnCategory}>
+                <span style={styles.mcnCategoryTitle}>{category.title}</span>
+                <div style={styles.mcnTagsContainer}>
+                  {category.tags.map((tag, tagIndex) => (
+                    <span key={tagIndex} style={styles.mcnTag}>{tag}</span>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
-    );
-  }
+      );
+    }
+    case 'mcn': {
+      const info = roleInfoByCategory.mcn;
+      return (
+        <div style={styles.roleInfoCard}>
+          <div style={styles.brandHeader}>
+            <div style={styles.brandTitleSection}>
+              <img
+                src="/PLUSCO-LOGO.jpg"
+                alt="MCN Logo"
+                style={styles.brandLogo}
+              />
+              <div style={styles.brandTitleInfo}>
+                <h3 style={styles.brandTitle}>{info.title}</h3>
+                {info.subtitle && <p style={styles.brandSubtitle}>{info.subtitle}</p>}
+              </div>
+            </div>
+            <div style={styles.brandStats}>
+              <div style={styles.brandStatItem}>
+                <span style={styles.brandStatLabel}>粉丝数</span>
+                <span style={styles.brandStatValue}>{info.stats.followers}</span>
+              </div>
+              <div style={styles.brandStatItem}>
+                <span style={styles.brandStatLabel}>签约人数</span>
+                <span style={styles.brandStatValue}>{info.stats.creators}</span>
+              </div>
+            </div>
+          </div>
+          <div style={styles.brandDescription}>
+            <p style={styles.brandDescriptionText}>{info.description}</p>
+          </div>
+        </div>
+      );
+    }
+    case 'mcn_talent': {
+      const info = roleInfoByCategory.mcn_talent;
+      return (
+        <div style={styles.roleInfoCard}>
+          <div style={styles.talentHorizontalLayout}>
+            <div style={styles.talentBasicInfo}>
+              <img
+                src="/PLUSCO-LOGO.jpg"
+                alt="Talent Avatar"
+                style={styles.talentAvatar}
+              />
+              <div style={styles.talentInfo}>
+                <div style={styles.talentNameRow}>
+                  <h3 style={styles.talentName}>{info.title}</h3>
+                  <span style={styles.talentId}>{info.id}</span>
+                </div>
+                <p style={styles.talentDescription}>{info.description}</p>
+              </div>
+            </div>
 
-  return <div style={styles.roleInfoCard}>角色信息加载中...</div>;
+            <div style={styles.talentBusinessInfo}>
+              {info.categories.map((category, index) => (
+                <div key={index} style={styles.talentBusinessItem}>
+                  <span style={styles.talentDetailLabel}>{category.title}</span>
+                  <span style={styles.talentDetailContent}>{category.content}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    default:
+      return <div style={styles.roleInfoCard}>角色信息加载中...</div>;
+  }
 };
 
 // 筛选组件
@@ -387,22 +417,34 @@ const FilterBar: React.FC<FilterBarProps> = ({
     onReset();
   };
 
-  const isBrandRole = selectedRole === 'brand';
-  const isMCNTalentRole = selectedRole === 'mcn_talent';
+  const roleCategory = getRoleCategory(selectedRole);
+  const isBrandRole = roleCategory === 'brand';
+  const isMCNTalentRole = roleCategory === 'mcn_talent';
+
+  const roleOptions: Array<{ value: RoleType; label: string }> = [
+    { value: 'plusco_mcn_talent', label: 'MCN达人' },
+    { value: 'plusco_brand', label: '品牌方' },
+    { value: 'plusco_role_mcn', label: 'MCN机构' },
+    { value: 'plusco_role_department', label: '品牌运营部门' },
+    { value: 'plusco_role_mcn_employee', label: 'MCN员工' },
+    { value: 'plusco_role_super_admin', label: '超级管理员' },
+  ];
 
   return (
     <div style={styles.filterSection}>
       <div style={styles.filterRow}>
         <div style={styles.filterGroup}>
           <label style={styles.filterLabel}>用户角色</label>
-          <select 
+          <select
             value={selectedRole}
-            onChange={(e) => onRoleChange(e.target.value as RoleType)}
+            onChange={(event) => onRoleChange(event.target.value as RoleType)}
             style={styles.filterSelect}
           >
-            <option value="mcn_talent">MCN达人</option>
-            <option value="brand">品牌方</option>
-            <option value="mcn">MCN机构</option>
+            {roleOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -493,7 +535,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
                 style={styles.campaignButton}
                 onClick={onCreateCampaign}
               >
-                添加营销活动
+                发起营销活动
               </button>
               <button 
                 type="button"
@@ -580,6 +622,13 @@ const FilterBar: React.FC<FilterBarProps> = ({
               </button>
               <button 
                 type="button"
+                style={styles.campaignButton}
+                onClick={onCreateCampaign}
+              >
+                发起营销活动
+              </button>
+              <button 
+                type="button"
                 style={styles.aiAnalysisButton}
                 onClick={onAIDataAnalysis}
               >
@@ -663,6 +712,13 @@ const FilterBar: React.FC<FilterBarProps> = ({
               </button>
               <button 
                 type="button"
+                style={styles.campaignButton}
+                onClick={onCreateCampaign}
+              >
+                发起营销活动
+              </button>
+              <button 
+                type="button"
                 style={styles.aiAnalysisButton}
                 onClick={onAIDataAnalysis}
               >
@@ -679,7 +735,8 @@ const FilterBar: React.FC<FilterBarProps> = ({
 // 项目表格组件
 const ProjectTable: React.FC<ProjectTableProps> = ({ projects, loading, onAction, role }) => {
   const getTableConfig = (currentRole: RoleType): TableConfig => {
-    switch (currentRole) {
+    const roleCategory = getRoleCategory(currentRole);
+    switch (roleCategory) {
       case 'mcn_talent':
         return {
           headers: ['品牌名称', '产品', '需求文档', '报价形式', '预计下单时间', '预计发布时间', '预算', '操作'],
@@ -706,7 +763,8 @@ const ProjectTable: React.FC<ProjectTableProps> = ({ projects, loading, onAction
   const tableConfig = getTableConfig(role);
 
   const getGridTemplateColumns = (currentRole: RoleType): string => {
-    switch (currentRole) {
+    const roleCategory = getRoleCategory(currentRole);
+    switch (roleCategory) {
       case 'mcn_talent':
         return '1fr 0.8fr 1.5fr 0.7fr 1fr 1fr 0.7fr 0.6fr';
       case 'mcn':
@@ -725,6 +783,7 @@ const ProjectTable: React.FC<ProjectTableProps> = ({ projects, loading, onAction
     currentRole: RoleType,
     actionHandler: ProjectTableProps['onAction']
   ) => {
+    const roleCategory = getRoleCategory(currentRole);
     const statusConfig = utils.getStatusConfig(project.status);
     const progressValue = project.progress ?? 0;
 
@@ -800,7 +859,7 @@ const ProjectTable: React.FC<ProjectTableProps> = ({ projects, loading, onAction
       )
     };
 
-    switch (currentRole) {
+    switch (roleCategory) {
       case 'mcn_talent':
         return (
           <>
@@ -973,9 +1032,9 @@ const CommercialDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [projects, setProjects] = useState<ProjectData[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
-  const [selectedRole, setSelectedRole] = useState<RoleType>('mcn');
+  const [selectedRole, setSelectedRole] = useState<RoleType>(DEFAULT_ROLE);
   const [loading, setLoading] = useState<LoadingState>({ projects: true, brands: true });
-  const [filters, setFilters] = useState<ProjectFilters>(createDefaultFilters('mcn'));
+  const [filters, setFilters] = useState<ProjectFilters>(createDefaultFilters(DEFAULT_ROLE));
 
   const fetchProjects = useCallback(async (currentFilters: ProjectFilters) => {
     try {
@@ -1036,7 +1095,7 @@ const CommercialDashboard: React.FC = () => {
   };
 
   const handleCreateCampaign = useCallback(() => {
-    navigate('/commercial/marketing-campaign');
+    navigate('/marketing-campaign');
   }, [navigate]);
 
   const handleAIDataAnalysis = useCallback(() => {
@@ -1045,15 +1104,18 @@ const CommercialDashboard: React.FC = () => {
 
   const handleAction = (action: ProjectAction, project: ProjectData) => {
     console.log(`${action} action for:`, project);
+    const roleCategory = getRoleCategory(selectedRole);
+
     switch (action) {
       case 'contact': {
+        const isBrandUser = roleCategory === 'brand';
         const chatData = {
           projectId: project.id,
           projectName: `${project.product} 推广项目`,
-          currentUserType: selectedRole,
-          targetUserId: selectedRole === 'brand' ? 'mcn_001' : 'brand_001',
-          targetUserType: selectedRole === 'brand' ? 'mcn' : 'brand',
-          targetUserName: selectedRole === 'brand' ? '合作MCN' : project.brand.name,
+          currentUserType: roleCategory,
+          targetUserId: isBrandUser ? 'mcn_001' : 'brand_001',
+          targetUserType: isBrandUser ? 'mcn' : 'brand',
+          targetUserName: isBrandUser ? '合作MCN' : project.brand.name,
           targetUserAvatar: '/PLUSCO-LOGO.jpg',
           conversationType: 'project_discussion',
         };
@@ -1061,7 +1123,7 @@ const CommercialDashboard: React.FC = () => {
         break;
       }
       case 'detail':
-        if (selectedRole === 'brand') {
+        if (roleCategory === 'brand') {
           navigate(`/commercial/project/${project.id}`);
         } else {
           alert(`查看 ${project.product} 的详细信息`);

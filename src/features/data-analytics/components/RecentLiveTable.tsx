@@ -1,229 +1,166 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { Button, Table } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import './AnalyticsTables.css';
+
+type PlayTrend = 'up' | 'down' | 'flat';
 
 interface LiveRecord {
   key: string;
-  date: string;
   title: string;
-  avgViewers: string;
-  maxOnline: string;
-  interactionRate: string;
+  publishDate: string;
+  publishTime: string;
+  category: string;
   sales: string;
-  products: string;
-  roomCount: string;
+  views: string;
+  interactionRate: string;
+  completionRate3s: string;
+  completionRate5s: string;
+  playTrend: PlayTrend;
 }
 
 const mockLiveData: LiveRecord[] = [
   {
     key: '1',
-    date: '2024-10-20',
-    title: '科技好物分享 | 双十一预热专场',
-    avgViewers: '2.3万',
-    maxOnline: '5.8万',
-    interactionRate: '12.5%',
-    sales: '¥58,920',
-    products: '智能家居套装',
-    roomCount: '15.2万',
+    title: '直播带货专场',
+    publishDate: '2023-07-01',
+    publishTime: '20:00',
+    category: '直播',
+    sales: '¥120,000',
+    views: '80,000',
+    interactionRate: '3.2%',
+    completionRate3s: '65%',
+    completionRate5s: '48%',
+    playTrend: 'up',
   },
   {
     key: '2',
-    date: '2024-10-18',
-    title: '手机数码测评 | 新品首发',
-    avgViewers: '1.8万',
-    maxOnline: '4.2万',
-    interactionRate: '10.8%',
-    sales: '¥42,150',
-    products: '手机配件',
-    roomCount: '12.6万',
-  },
-  {
-    key: '3',
-    date: '2024-10-16',
-    title: '电脑装机教学 | 性价比推荐',
-    avgViewers: '3.1万',
-    maxOnline: '7.5万',
-    interactionRate: '15.2%',
-    sales: '¥78,640',
-    products: '电脑硬件',
-    roomCount: '18.9万',
-  },
-  {
-    key: '4',
-    date: '2024-10-14',
-    title: '智能穿戴体验 | 健康科技',
-    avgViewers: '1.5万',
-    maxOnline: '3.8万',
-    interactionRate: '9.6%',
-    sales: '¥31,280',
-    products: '智能手表',
-    roomCount: '9.7万',
-  },
-  {
-    key: '5',
-    date: '2024-10-12',
-    title: '家电好物推荐 | 生活必备',
-    avgViewers: '2.7万',
-    maxOnline: '6.3万',
-    interactionRate: '13.4%',
-    sales: '¥65,750',
-    products: '小家电',
-    roomCount: '16.8万',
+    title: '新品发布会',
+    publishDate: '2023-06-28',
+    publishTime: '19:30',
+    category: '直播',
+    sales: '¥98,000',
+    views: '60,000',
+    interactionRate: '2.8%',
+    completionRate3s: '60%',
+    completionRate5s: '45%',
+    playTrend: 'down',
   },
 ];
 
-interface RecentLiveTableProps {
-  onDataDetail?: (record: LiveRecord) => void;
-}
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    backgroundColor: '#fff',
-    borderRadius: '8px',
-    overflow: 'hidden',
-    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.06)',
-    border: '1px solid #f0f0f0',
-  },
-  tableHeader: {
-    display: 'grid',
-    gridTemplateColumns: '100px 220px 110px 90px 80px 100px 120px 100px 120px',
-    backgroundColor: '#fafafa',
-    borderBottom: '1px solid #e5e5e5',
-  },
-  headerCell: {
-    padding: '12px 8px',
-    fontSize: '12px',
-    fontWeight: 600,
-    color: '#333',
-    textAlign: 'center',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRight: '1px solid #e5e5e5',
-  },
-  listItem: {
-    display: 'grid',
-    gridTemplateColumns: '100px 220px 110px 90px 80px 100px 120px 100px 120px',
-    borderBottom: '1px solid #f3f4f6',
-    transition: 'background-color 0.2s ease',
-    cursor: 'pointer',
-  },
-  cell: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '12px 8px',
-    fontSize: '12px',
-    color: '#333',
-    borderRight: '1px solid #f3f4f6',
-    minHeight: '48px',
-  },
-  titleCell: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    padding: '12px 8px',
-    fontSize: '12px',
-    color: '#333',
-    borderRight: '1px solid #f3f4f6',
-    minHeight: '48px',
-    textAlign: 'left',
-  },
-  titleText: {
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    width: '100%',
-  },
-  viewersCell: {
-    fontWeight: 600,
-    color: '#3182ce',
-  },
-  onlineCell: {
-    fontWeight: 600,
-    color: '#38a169',
-  },
-  salesCell: {
-    fontWeight: 600,
-    color: '#f56565',
-  },
-  actionButton: {
-    padding: '5px 10px',
-    backgroundColor: '#fff',
-    color: '#666',
-    border: '1px solid #ddd',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '11px',
-    fontWeight: 500,
-    transition: 'all 0.2s ease',
-  },
-};
-
-const RecentLiveTable: React.FC<RecentLiveTableProps> = ({ onDataDetail }) => {
+const RecentLiveTable: React.FC = () => {
   const handleDataDetail = (record: LiveRecord) => {
+    // TODO: Implement detail view
     // eslint-disable-next-line no-console
-    console.log('查看直播数据详情:', record);
-    onDataDetail?.(record);
+    console.log('Data detail:', record);
   };
 
-  return (
-    <div style={styles.container}>
-      <div style={styles.tableHeader}>
-        <div style={styles.headerCell}>日期</div>
-        <div style={styles.headerCell}>标题</div>
-        <div style={styles.headerCell}>场均观看人数</div>
-        <div style={styles.headerCell}>最高在线</div>
-        <div style={styles.headerCell}>互动率</div>
-        <div style={styles.headerCell}>销售额</div>
-        <div style={styles.headerCell}>销售产品</div>
-        <div style={styles.headerCell}>直播间人数</div>
-        <div style={styles.headerCell}>操作</div>
-      </div>
+  // Sparkline SVG generator
+  const renderSparkline = (trend: PlayTrend) => {
+    const points = {
+      down: 'M6,8 L18,16 L30,20 L42,28 L54,30',
+      flat: 'M6,24 L18,24 L30,24 L42,24 L54,24',
+      up: 'M6,30 L18,24 L30,20 L42,14 L54,8',
+    };
+    const area = {
+      down: 'M6,8 L18,16 L30,20 L42,28 L54,30 L54,32 L6,32 Z',
+      flat: 'M6,24 L54,24 L54,32 L6,32 Z',
+      up: 'M6,30 L18,24 L30,20 L42,14 L54,8 L54,32 L6,32 Z',
+    };
+    return (
+      <svg className={`analytics-sparkline analytics-sparkline--${trend}`} width="72" height="32" viewBox="0 0 60 32">
+        <path className="analytics-sparkline__area" d={area[trend]} />
+        <path className="analytics-sparkline__line" d={points[trend]} />
+      </svg>
+    );
+  };
 
-      {mockLiveData.map((live) => (
-        <div 
-          key={live.key} 
-          style={styles.listItem}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#f8f9fa';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
-        >
-          <div style={styles.cell}>{live.date}</div>
-          <div style={styles.titleCell}>
-            <div style={styles.titleText} title={live.title}>
-              {live.title}
+  const columns = useMemo<ColumnsType<LiveRecord>>(
+    () => [
+      {
+        title: '直播发布',
+        dataIndex: 'title',
+        key: 'title',
+        width: 320,
+        render: (_: unknown, record: LiveRecord) => (
+          <div className="analytics-record">
+            <div className="analytics-thumb" />
+            <div className="analytics-record__meta">
+              <div className="analytics-record__title">{record.title}</div>
+              <div className="analytics-record__subline">
+                <span className="analytics-record__time">{record.publishDate} {record.publishTime}</span>
+                <span className="analytics-record__pill">{record.category}</span>
+              </div>
             </div>
           </div>
-          <div style={{ ...styles.cell, ...styles.viewersCell }}>{live.avgViewers}</div>
-          <div style={{ ...styles.cell, ...styles.onlineCell }}>{live.maxOnline}</div>
-          <div style={styles.cell}>{live.interactionRate}</div>
-          <div style={{ ...styles.cell, ...styles.salesCell }}>{live.sales}</div>
-          <div style={styles.cell}>{live.products}</div>
-          <div style={styles.cell}>{live.roomCount}</div>
-          <div style={styles.cell}>
-            <button
-              type="button"
-              style={styles.actionButton}
-              onClick={() => handleDataDetail(live)}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#1890ff';
-                e.currentTarget.style.color = '#fff';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#fff';
-                e.currentTarget.style.color = '#666';
-              }}
-            >
-              数据详情
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
+        ),
+      },
+      {
+        title: '直播销售额',
+        dataIndex: 'sales',
+        key: 'sales',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '观看人数',
+        dataIndex: 'views',
+        key: 'views',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '互动率',
+        dataIndex: 'interactionRate',
+        key: 'interactionRate',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '3s完播率',
+        dataIndex: 'completionRate3s',
+        key: 'completionRate3s',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '5s完播率',
+        dataIndex: 'completionRate5s',
+        key: 'completionRate5s',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '播放曲线',
+        dataIndex: 'playTrend',
+        key: 'playTrend',
+        align: 'center',
+        render: (trend: PlayTrend) => renderSparkline(trend),
+      },
+      {
+        title: '操作',
+        key: 'action',
+        width: 120,
+        align: 'center',
+        render: (_: unknown, record: LiveRecord) => (
+          <Button type="primary" ghost size="small" onClick={() => handleDataDetail(record)}>
+            数据详情
+          </Button>
+        ),
+      },
+    ],
+    [handleDataDetail],
+  );
+
+  return (
+    <Table
+      className="analytics-table"
+      columns={columns}
+      dataSource={mockLiveData}
+      rowKey="key"
+      pagination={false}
+    />
   );
 };
 
 export { RecentLiveTable };
-export type { LiveRecord };

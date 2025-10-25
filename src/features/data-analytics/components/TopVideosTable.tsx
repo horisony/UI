@@ -1,66 +1,96 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { Button, Table, Typography } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+
+import './AnalyticsTables.css';
+
+type PlayTrend = 'up' | 'flat' | 'down';
 
 interface VideoRecord {
   key: string;
+  title: string;
+  category: string;
+  coverColor: string;
   publishDate: string;
+  publishTime: string;
   sales: string;
   views: string;
   interactionRate: string;
   completionRate3s: string;
   completionRate5s: string;
-  playCurve: string;
+  playTrend: PlayTrend;
 }
 
 const mockVideoData: VideoRecord[] = [
   {
     key: '1',
-    publishDate: '2024-10-20',
-    sales: '¥12,580',
-    views: '158.2万',
-    interactionRate: '8.5%',
-    completionRate3s: '75.2%',
-    completionRate5s: '58.3%',
-    playCurve: '上升趋势',
+    title: '人生存在的意义',
+    category: '科技数码',
+    coverColor: '#d8dbe3',
+    publishDate: '2025-09-05',
+    publishTime: '10:00',
+    sales: '1000w',
+    views: '22.2w',
+    interactionRate: '32.2%',
+    completionRate3s: '30%',
+    completionRate5s: '24%',
+    playTrend: 'down',
   },
   {
     key: '2',
-    publishDate: '2024-10-19',
-    sales: '¥8,960',
-    views: '92.5万',
-    interactionRate: '6.8%',
-    completionRate3s: '68.9%',
-    completionRate5s: '52.1%',
-    playCurve: '稳定',
+    title: '未来生活的答案',
+    category: '生活方式',
+    coverColor: '#f2d7d0',
+    publishDate: '2025-09-04',
+    publishTime: '19:30',
+    sales: '862w',
+    views: '18.6w',
+    interactionRate: '29.4%',
+    completionRate3s: '31%',
+    completionRate5s: '25%',
+    playTrend: 'flat',
   },
   {
     key: '3',
-    publishDate: '2024-10-18',
-    sales: '¥15,420',
-    views: '205.7万',
-    interactionRate: '9.2%',
-    completionRate3s: '78.6%',
-    completionRate5s: '61.4%',
-    playCurve: '波动上升',
+    title: '智能穿戴深度测评',
+    category: '智能科技',
+    coverColor: '#d6e8d8',
+    publishDate: '2025-09-03',
+    publishTime: '21:10',
+    sales: '1120w',
+    views: '25.7w',
+    interactionRate: '35.8%',
+    completionRate3s: '34%',
+    completionRate5s: '28%',
+    playTrend: 'up',
   },
   {
     key: '4',
-    publishDate: '2024-10-17',
-    sales: '¥6,750',
-    views: '67.3万',
-    interactionRate: '5.9%',
-    completionRate3s: '65.4%',
-    completionRate5s: '48.7%',
-    playCurve: '下降趋势',
+    title: '懒人居家必备',
+    category: '家居生活',
+    coverColor: '#dcd9f4',
+    publishDate: '2025-09-02',
+    publishTime: '13:20',
+    sales: '745w',
+    views: '16.9w',
+    interactionRate: '27.6%',
+    completionRate3s: '29%',
+    completionRate5s: '22%',
+    playTrend: 'down',
   },
   {
     key: '5',
-    publishDate: '2024-10-16',
-    sales: '¥11,230',
-    views: '136.8万',
-    interactionRate: '7.6%',
-    completionRate3s: '72.1%',
-    completionRate5s: '55.9%',
-    playCurve: '稳定上升',
+    title: '数码配件清单',
+    category: '数码配件',
+    coverColor: '#f4dada',
+    publishDate: '2025-09-01',
+    publishTime: '11:45',
+    sales: '918w',
+    views: '19.8w',
+    interactionRate: '30.1%',
+    completionRate3s: '32%',
+    completionRate5s: '24%',
+    playTrend: 'flat',
   },
 ];
 
@@ -68,126 +98,124 @@ interface TopVideosTableProps {
   onDataDetail?: (record: VideoRecord) => void;
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    backgroundColor: '#fff',
-    borderRadius: '8px',
-    overflow: 'hidden',
-    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.06)',
-    border: '1px solid #f0f0f0',
-  },
-  tableHeader: {
-    display: 'grid',
-    gridTemplateColumns: '120px 120px 100px 80px 90px 90px 100px 120px',
-    backgroundColor: '#fafafa',
-    borderBottom: '1px solid #e5e5e5',
-  },
-  headerCell: {
-    padding: '12px 8px',
-    fontSize: '12px',
-    fontWeight: 600,
-    color: '#333',
-    textAlign: 'center',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRight: '1px solid #e5e5e5',
-  },
-  listItem: {
-    display: 'grid',
-    gridTemplateColumns: '120px 120px 100px 80px 90px 90px 100px 120px',
-    borderBottom: '1px solid #f3f4f6',
-    transition: 'background-color 0.2s ease',
-    cursor: 'pointer',
-  },
-  cell: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '12px 8px',
-    fontSize: '12px',
-    color: '#333',
-    borderRight: '1px solid #f3f4f6',
-    minHeight: '48px',
-  },
-  salesCell: {
-    fontWeight: 600,
-    color: '#f56565',
-  },
-  viewsCell: {
-    fontWeight: 600,
-    color: '#3182ce',
-  },
-  actionButton: {
-    padding: '5px 10px',
-    backgroundColor: '#fff',
-    color: '#666',
-    border: '1px solid #ddd',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '11px',
-    fontWeight: 500,
-    transition: 'all 0.2s ease',
-  },
-};
-
 const TopVideosTable: React.FC<TopVideosTableProps> = ({ onDataDetail }) => {
-  const handleDataDetail = (record: VideoRecord) => {
-    // eslint-disable-next-line no-console
-    console.log('查看视频数据详情:', record);
-    onDataDetail?.(record);
+  const handleDataDetail = useCallback(
+    (record: VideoRecord) => {
+      // eslint-disable-next-line no-console
+      console.log('查看视频数据详情:', record);
+      onDataDetail?.(record);
+    },
+    [onDataDetail],
+  );
+
+  // Sparkline SVG generator
+  const renderSparkline = (trend: PlayTrend) => {
+    // Example: down, flat, up
+    const points = {
+      down: 'M6,8 L18,16 L30,20 L42,28 L54,30',
+      flat: 'M6,24 L18,24 L30,24 L42,24 L54,24',
+      up: 'M6,30 L18,24 L30,20 L42,14 L54,8',
+    };
+    const area = {
+      down: 'M6,8 L18,16 L30,20 L42,28 L54,30 L54,32 L6,32 Z',
+      flat: 'M6,24 L54,24 L54,32 L6,32 Z',
+      up: 'M6,30 L18,24 L30,20 L42,14 L54,8 L54,32 L6,32 Z',
+    };
+    return (
+      <svg className={`analytics-sparkline analytics-sparkline--${trend}`} width="72" height="32" viewBox="0 0 60 32">
+        <path className="analytics-sparkline__area" d={area[trend]} />
+        <path className="analytics-sparkline__line" d={points[trend]} />
+      </svg>
+    );
   };
 
-  return (
-    <div style={styles.container}>
-      <div style={styles.tableHeader}>
-        <div style={styles.headerCell}>视频发布</div>
-        <div style={styles.headerCell}>视频销售额</div>
-        <div style={styles.headerCell}>播放量</div>
-        <div style={styles.headerCell}>互动率</div>
-        <div style={styles.headerCell}>3s完播率</div>
-        <div style={styles.headerCell}>5s完播率</div>
-        <div style={styles.headerCell}>播放曲线</div>
-        <div style={styles.headerCell}>操作</div>
-      </div>
-
-      {mockVideoData.map((video) => (
-        <div 
-          key={video.key} 
-          style={styles.listItem}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#f8f9fa';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
-        >
-          <div style={styles.cell}>{video.publishDate}</div>
-          <div style={{ ...styles.cell, ...styles.salesCell }}>{video.sales}</div>
-          <div style={{ ...styles.cell, ...styles.viewsCell }}>{video.views}</div>
-          <div style={styles.cell}>{video.interactionRate}</div>
-          <div style={styles.cell}>{video.completionRate3s}</div>
-          <div style={styles.cell}>{video.completionRate5s}</div>
-          <div style={styles.cell}>{video.playCurve}</div>
-          <div style={styles.cell}>
-            <button
-              type="button"
-              style={styles.actionButton}
-              onClick={() => handleDataDetail(video)}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#1890ff';
-                e.currentTarget.style.color = '#fff';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#fff';
-                e.currentTarget.style.color = '#666';
-              }}
-            >
-              数据详情
-            </button>
+  const columns = useMemo<ColumnsType<VideoRecord>>(
+    () => [
+      {
+        title: '视频发布',
+        dataIndex: 'title',
+        key: 'title',
+        width: 320,
+        render: (_: unknown, record: VideoRecord) => (
+          <div className="analytics-record">
+            <div className="analytics-thumb" />
+            <div className="analytics-record__meta">
+              <div className="analytics-record__title">{record.title}</div>
+              <div className="analytics-record__subline">
+                <span className="analytics-record__time">{record.publishDate} {record.publishTime}</span>
+                <span className="analytics-record__pill">{record.category}</span>
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        ),
+      },
+      {
+        title: '视频销售额',
+        dataIndex: 'sales',
+        key: 'sales',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '播放量',
+        dataIndex: 'views',
+        key: 'views',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '互动率',
+        dataIndex: 'interactionRate',
+        key: 'interactionRate',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '3s完播率',
+        dataIndex: 'completionRate3s',
+        key: 'completionRate3s',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '5s完播率',
+        dataIndex: 'completionRate5s',
+        key: 'completionRate5s',
+        align: 'right',
+        render: (value: string) => <span className="analytics-metric-number">{value}</span>,
+      },
+      {
+        title: '播放曲线',
+        dataIndex: 'playTrend',
+        key: 'playTrend',
+        align: 'center',
+        render: (trend: PlayTrend) => renderSparkline(trend),
+      },
+      {
+        title: '操作',
+        key: 'action',
+        width: 120,
+        align: 'center',
+        render: (_: unknown, record: VideoRecord) => (
+          <Button type="primary" ghost size="small" onClick={() => handleDataDetail(record)}>
+            数据详情
+          </Button>
+        ),
+      },
+    ],
+    [handleDataDetail],
+  );
+
+  return (
+    <div className="analytics-table">
+      <Table
+        rowKey="key"
+        size="middle"
+        columns={columns}
+        dataSource={mockVideoData}
+        pagination={false}
+        scroll={{ x: 'max-content' }}
+      />
     </div>
   );
 };

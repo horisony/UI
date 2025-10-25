@@ -1,10 +1,10 @@
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, Col, Empty, List, Pagination, Row, Space, Tag, Typography } from 'antd';
+import { Button, Card, Col, List, Pagination, Row, Space, Tag, Typography } from 'antd';
 import ContentInputPanel from '../components/ContentInputPanel';
 import LeftSidebar from '../components/LeftSidebar';
 import copy from '../constants/copy.zh-CN.json';
 import { designTokens } from '../constants/designTokens';
-import type { ChatMessage } from '../types';
+import type { ChatMessage, ConversationTabKey } from '../types';
 
 interface ContentOpsPageProps {
   onNavigateToSnippets?: () => void;
@@ -12,18 +12,28 @@ interface ContentOpsPageProps {
 
 const { Text } = Typography;
 
-const MOCK_RESPONSE = `这是为您生成的短视频文案示例：\n标题：AR 眼镜，带你看见未来\n开场：15 秒反转开头，引出痛点与场景\n卖点：轻、清晰、长续航；三点结构递进\n结尾：强召回+优惠口播+关注引导。`;
+const MOCK_RESPONSE = `这是为您生成的短视频文案示例：标题：AR 眼镜，带你看见未来开场：15 秒反转开头，引出痛点与场景卖点：轻、清晰、长续航；三点结构递进结尾：强召回+优惠口播+关注引导。`;
 
 const SNIPPETS_PER_PAGE = 3;
+const RECOMMENDATION_CARD_HEIGHT = 320;
 
 const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [activeTab, setActiveTab] = useState<ConversationTabKey>('daily');
+  const [messagesByTab, setMessagesByTab] = useState<Record<ConversationTabKey, ChatMessage[]>>({
+    daily: [],
+    commercial: [],
+  });
+  const [generatingTab, setGeneratingTab] = useState<ConversationTabKey | null>(null);
   const [snippetPage, setSnippetPage] = useState(1);
+
+  const currentMessages = messagesByTab[activeTab] ?? [];
+  const hasMessages = currentMessages.length > 0;
+  const isGenerating = generatingTab === activeTab;
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const generatorTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const streamingMessageIdRef = useRef<string | null>(null);
+  const streamingTabRef = useRef<ConversationTabKey | null>(null);
 
   const mentionDictionary = useMemo(() => {
     return new Set<string>([
@@ -46,38 +56,44 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
   useEffect(() => {
     if (!scrollRef.current) return;
     scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages.length]);
+  }, [activeTab, currentMessages.length]);
 
   const startMockStreaming = useCallback(() => {
-    if (!streamingMessageIdRef.current) return;
+    const targetId = streamingMessageIdRef.current;
+    const targetTab = streamingTabRef.current;
+    if (!targetId || !targetTab) return;
 
     if (generatorTimerRef.current) {
       clearInterval(generatorTimerRef.current);
     }
 
-    const targetId = streamingMessageIdRef.current;
     let nextIndex = 0;
-    setIsGenerating(true);
+    setGeneratingTab(targetTab);
 
     generatorTimerRef.current = setInterval(() => {
       nextIndex += 1;
       const nextContent = MOCK_RESPONSE.slice(0, nextIndex);
-      setMessages((prev) =>
-        prev.map((message) =>
+      setMessagesByTab((prev) => ({
+        ...prev,
+        [targetTab]: (prev[targetTab] ?? []).map((message) =>
           message.id === targetId ? { ...message, content: nextContent } : message,
         ),
-      );
+      }));
 
       if (nextIndex >= MOCK_RESPONSE.length) {
         if (generatorTimerRef.current) {
           clearInterval(generatorTimerRef.current);
           generatorTimerRef.current = null;
         }
-        setIsGenerating(false);
-        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+        setGeneratingTab(null);
+        if (targetTab === activeTab) {
+          scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+        }
+        streamingMessageIdRef.current = null;
+        streamingTabRef.current = null;
       }
     }, 40);
-  }, []);
+  }, [activeTab]);
 
   const handleSendMessage = useCallback(
     (content: string) => {
@@ -97,11 +113,15 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
       };
 
       streamingMessageIdRef.current = aiMessage.id;
-      setMessages((prev) => [...prev, userMessage, aiMessage]);
+      streamingTabRef.current = activeTab;
+      setMessagesByTab((prev) => ({
+        ...prev,
+        [activeTab]: [...(prev[activeTab] ?? []), userMessage, aiMessage],
+      }));
       setSnippetPage(1);
       startMockStreaming();
     },
-    [startMockStreaming],
+    [activeTab, startMockStreaming],
   );
 
   const handleStopGeneration = useCallback(() => {
@@ -109,14 +129,19 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
       clearInterval(generatorTimerRef.current);
       generatorTimerRef.current = null;
     }
-    setIsGenerating(false);
+    setGeneratingTab(null);
+    streamingMessageIdRef.current = null;
+    streamingTabRef.current = null;
   }, []);
 
   const handleNewConversation = useCallback(() => {
     handleStopGeneration();
-    setMessages([]);
+    setMessagesByTab((prev) => ({
+      ...prev,
+      [activeTab]: [],
+    }));
     setSnippetPage(1);
-  }, [handleStopGeneration]);
+  }, [activeTab, handleStopGeneration]);
 
   const handleDragStart = (text: string, event: React.DragEvent<HTMLDivElement>) => {
     event.dataTransfer.setData('text/plain', text);
@@ -170,8 +195,8 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
         <Card
           title={copy.sections.fanFavorites}
           bordered={false}
-          bodyStyle={{ padding: 16 }}
-          style={{ height: '100%', boxShadow: designTokens.shadows.lg }}
+          bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, height: '100%', minHeight: 0 }}
+          style={{ boxShadow: designTokens.shadows.lg, height: RECOMMENDATION_CARD_HEIGHT, display: 'flex', flexDirection: 'column' }}
         >
           <List
             dataSource={copy.fanFavorites}
@@ -191,6 +216,7 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
                 <Text>{item}</Text>
               </List.Item>
             )}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', margin: 0, paddingRight: 4 }}
           />
         </Card>
       </Col>
@@ -198,8 +224,8 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
         <Card
           title={copy.sections.hotTopics}
           bordered={false}
-          bodyStyle={{ padding: 16 }}
-          style={{ height: '100%', boxShadow: designTokens.shadows.lg }}
+          bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, height: '100%', minHeight: 0 }}
+          style={{ boxShadow: designTokens.shadows.lg, height: RECOMMENDATION_CARD_HEIGHT, display: 'flex', flexDirection: 'column' }}
         >
           <List
             dataSource={copy.hotTopics}
@@ -219,6 +245,7 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
                 <Text>{item}</Text>
               </List.Item>
             )}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', margin: 0, paddingRight: 4 }}
           />
         </Card>
       </Col>
@@ -226,8 +253,8 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
         <Card
           title={copy.sections.trends}
           bordered={false}
-          bodyStyle={{ padding: 16 }}
-          style={{ height: '100%', boxShadow: designTokens.shadows.lg }}
+          bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, height: '100%', minHeight: 0 }}
+          style={{ boxShadow: designTokens.shadows.lg, height: RECOMMENDATION_CARD_HEIGHT, display: 'flex', flexDirection: 'column' }}
         >
           <List
             dataSource={copy.trends}
@@ -247,6 +274,7 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
                 <Text>{item}</Text>
               </List.Item>
             )}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', margin: 0, paddingRight: 4 }}
           />
         </Card>
       </Col>
@@ -261,8 +289,8 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
             </Space>
           }
           bordered={false}
-          bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}
-          style={{ height: '100%', boxShadow: designTokens.shadows.lg }}
+          bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, height: '100%', minHeight: 0 }}
+          style={{ boxShadow: designTokens.shadows.lg, height: RECOMMENDATION_CARD_HEIGHT, display: 'flex', flexDirection: 'column' }}
         >
           <List
             dataSource={snippetItems}
@@ -282,6 +310,7 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
                 <Text>{item}</Text>
               </List.Item>
             )}
+            style={{ flex: 1, minHeight: 0, overflowY: 'auto', margin: 0, paddingRight: 4 }}
           />
           <Pagination
             simple
@@ -305,90 +334,147 @@ const ContentOpsPage: React.FC<ContentOpsPageProps> = ({ onNavigateToSnippets })
         backgroundColor: designTokens.colors.background,
       }}
     >
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <LeftSidebar onNewConversation={handleNewConversation} />
+      <div
+        style={{
+          display: 'flex',
+          flex: 1,
+          overflowX: 'hidden',
+          overflowY: 'auto',
+        }}
+      >
+        <LeftSidebar
+          onNewConversation={handleNewConversation}
+          activeTab={activeTab}
+          onTabChange={(tab) => {
+            if (tab === activeTab) return;
+            handleStopGeneration();
+            setActiveTab(tab);
+          }}
+        />
 
         <div
           style={{
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            gap: 24,
+            gap: hasMessages ? 16 : 24,
             padding: '24px 32px',
-            overflow: 'hidden',
+            minHeight: 0,
           }}
         >
-          <Card
-            bordered={false}
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', boxShadow: designTokens.shadows.md }}
-            bodyStyle={{ flex: 1, display: 'flex', flexDirection: 'column', padding: 0 }}
-          >
-            {messages.length === 0 ? (
-              <Space
-                direction="vertical"
-                align="center"
-                style={{ flex: 1, justifyContent: 'center', textAlign: 'center', padding: 48 }}
-              >
-                <Empty description={copy.placeholders.emptyState} />
-              </Space>
-            ) : (
+          {hasMessages ? (
               <div
-                ref={scrollRef}
                 style={{
                   flex: 1,
-                  overflowY: 'auto',
-                  padding: 24,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 16,
+                  gap: 24,
+                  minHeight: 0,
                 }}
               >
-                {messages.map((message) => (
-                  <Card
-                    key={message.id}
-                    bordered={false}
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                    paddingBottom: 8,
+                    minHeight: 0,
+                  }}
+                >
+                  <div
+                    ref={scrollRef}
                     style={{
-                      alignSelf: message.author === 'user' ? 'flex-end' : 'flex-start',
-                      maxWidth: '70%',
-                      backgroundColor:
-                        message.author === 'user' ? designTokens.colors.primary : designTokens.colors.white,
-                      color: message.author === 'user' ? designTokens.colors.white : designTokens.colors.gray[900],
-                      boxShadow: designTokens.shadows.sm,
+                      width: '100%',
+                      maxWidth: 960,
+                      overflowY: 'auto',
+                      padding: '16px 8px 24px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 20,
                     }}
-                    bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}
                   >
-                    <div style={{ color: 'inherit' }}>{renderMessageContent(message.content)}</div>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        color:
-                          message.author === 'user'
-                            ? 'rgba(255,255,255,0.7)'
-                            : designTokens.colors.gray[500],
-                      }}
-                    >
-                      {message.timestamp.toLocaleTimeString('zh-CN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </Text>
-                    {message.author === 'ai' && message.id === streamingMessageIdRef.current && isGenerating && (
-                      <Text type="secondary">生成中...</Text>
-                    )}
-                  </Card>
-                ))}
+                    {currentMessages.map((message) => {
+                      const isUser = message.author === 'user';
+                      const maxWidth = isUser ? 420 : 840;
+                      const paddingValue = isUser ? '12px 22px' : '16px 28px';
+
+                      return (
+                        <div
+                          key={message.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: isUser ? 'flex-end' : 'flex-start',
+                            paddingLeft: isUser ? 24 : 0,
+                            paddingRight: isUser ? 0 : 24,
+                          }}
+                        >
+                          <div
+                            style={{
+                              backgroundColor: designTokens.colors.white,
+                              color: designTokens.colors.gray[900],
+                              borderRadius: 999,
+                              padding: paddingValue,
+                              boxShadow: '0 6px 24px rgba(15, 23, 42, 0.08)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 10,
+                              width: 'fit-content',
+                              maxWidth: `min(100%, ${maxWidth}px)`,
+                              alignItems: 'stretch',
+                              border: '1px solid rgba(148, 163, 184, 0.25)',
+                            }}
+                          >
+                            <div
+                              style={{
+                                color: designTokens.colors.gray[900],
+                                fontSize: 16,
+                                lineHeight: 1.7,
+                                fontWeight: 400,
+                                wordBreak: 'break-word',
+                                width: '100%',
+                                textAlign: 'left',
+                              }}
+                            >
+                              {renderMessageContent(message.content)}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{ width: '100%', maxWidth: 760, margin: '0 auto', paddingBottom: 24 }}>
+                  <ContentInputPanel
+                    onSendMessage={handleSendMessage}
+                    isGenerating={isGenerating}
+                    onStop={handleStopGeneration}
+                  />
+                </div>
               </div>
-            )}
-          </Card>
-
-          <ContentInputPanel
-            onSendMessage={handleSendMessage}
-            isGenerating={isGenerating}
-            onStop={handleStopGeneration}
-            hasMessages={messages.length > 0}
-          />
-
-          {messages.length === 0 && renderRecommendations()}
+          ) : (
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                  justifyContent: 'flex-start',
+                padding: '0 0 32px',
+                gap: 32,
+                  overflowY: 'auto',
+                minHeight: 0,
+              }}
+            >
+              <div style={{ width: '100%', maxWidth: 760, margin: '0 auto' }}>
+                <ContentInputPanel
+                  onSendMessage={handleSendMessage}
+                  isGenerating={isGenerating}
+                  onStop={handleStopGeneration}
+                />
+              </div>
+              <div style={{ width: '100%', maxWidth: 1200, margin: '0 auto' }}>{renderRecommendations()}</div>
+            </div>
+          )}
         </div>
       </div>
     </div>

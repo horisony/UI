@@ -56,7 +56,7 @@ const AuthenticatedApp: React.FC = () => {
     const { pathname } = location;
     if (pathname.startsWith('/content-ops')) {
       setActiveTab('content');
-    } else if (pathname.startsWith('/commercial')) {
+    } else if (pathname.startsWith('/commercial') || pathname.startsWith('/marketing-campaign')) {
       setActiveTab('commercial');
     } else if (pathname.startsWith('/ai')) {
       setActiveTab('ai');
@@ -91,10 +91,18 @@ const AuthenticatedApp: React.FC = () => {
   };
 
   const handlePermissionManage = (role: AuthRole) => {
-    const query = new URLSearchParams({
-      role: role.name ?? role.roleId ?? '',
-      role_id: role.roleId ?? '',
-    });
+    const roleType = role.roleType?.toUpperCase() ?? '';
+    const isMcnOnly = roleType === 'PLUSCO_ROLE_MCN';
+    const params: Record<string, string> = {
+      role: role.name ?? role.roleType ?? '',
+      role_type: role.roleType ?? '',
+    };
+
+    if (isMcnOnly) {
+      params.mcn_only = '1';
+    }
+
+    const query = new URLSearchParams(params);
     navigate(`/permission-management?${query.toString()}`);
   };
 

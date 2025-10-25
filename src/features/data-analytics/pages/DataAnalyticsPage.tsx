@@ -43,8 +43,12 @@ const DataAnalyticsPage: React.FC = () => {
       return false;
     }
     return user.roles.some((role) => {
-      const roleId = role.roleId?.toLowerCase() || '';
-      return roleId.includes('talent') || roleId === 'plusco_role_mcn_talent' || roleId === 'plusco_role_wild_talent';
+      const roleType = role.roleType?.toLowerCase() || '';
+      return (
+        roleType.includes('talent') ||
+        roleType === 'plusco_role_mcn_talent' ||
+        roleType === 'plusco_role_wild_talent'
+      );
     });
   }, [user?.roles]);
 
@@ -91,7 +95,7 @@ const DataAnalyticsPage: React.FC = () => {
   }, []);
 
   const handleAIDataAnalysis = useCallback(() => {
-    navigate('/ai-agent/ai-data-analysis-chat');
+    navigate('/ai-data-analysis-chat');
   }, [navigate]);
 
   return (

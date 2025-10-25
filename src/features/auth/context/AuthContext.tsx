@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import authService, { LoginResponse } from '../../../shared/services/authService';
 import tokenManager, { StoragePreference } from '../../../shared/auth/tokenManager';
 import { authClient } from '../../../shared/api/httpClient';
-import type { AuthState, AuthUser, LoginType } from '../types';
+import type { AuthRole, AuthState, AuthUser, LoginType } from '../types';
 
 interface AuthContextValue extends AuthState {
   login: (params: {
@@ -27,20 +27,96 @@ const defaultAuthState: AuthState = {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const normalizeRoleModules = (modules: unknown): string[] =>
+  Array.isArray(modules)
+    ? modules.filter((module): module is string => typeof module === 'string')
+    : [];
+
+const normalizeAuthRole = (role: unknown): AuthRole => {
+  if (!role || typeof role !== 'object') {
+    return {
+      roleType: '',
+      name: '',
+      modules: [],
+    };
+  }
+
+  const record = role as Record<string, unknown>;
+  const candidates = [
+    record.role_type,
+    record.roleType,
+    record.role_id,
+    record.roleId,
+    record.role,
+  ].filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+
+  return {
+    roleType: candidates[0] ?? '',
+    name: typeof record.name === 'string'
+      ? record.name
+      : typeof record.role_name === 'string'
+        ? record.role_name
+        : '',
+    modules: normalizeRoleModules(record.modules),
+  };
+};
+
+const normalizeAuthUser = (user: unknown): AuthUser | null => {
+  if (!user || typeof user !== 'object') {
+    return null;
+  }
+
+  const record = user as Record<string, unknown>;
+  const id = typeof record.id === 'string' ? record.id : undefined;
+  const name = typeof record.name === 'string' ? record.name : undefined;
+  const phone = typeof record.phone === 'string' ? record.phone : undefined;
+
+  if (!id || !name || !phone) {
+    return null;
+  }
+
+  const rolesSource = Array.isArray(record.roles) ? record.roles : [];
+
+  return {
+    id,
+    name,
+    phone,
+    roles: rolesSource.map((role) => normalizeAuthRole(role)),
+    modules: normalizeRoleModules(record.modules),
+  };
+};
+
 const mapLoginResponseToUser = (response: LoginResponse): AuthUser => {
   const user = response.user;
-  const roles = Array.isArray(user.roles) ? user.roles : [];
-  const modules = Array.isArray(user.modules) ? user.modules : [];
+  const modules = normalizeRoleModules(user.modules);
+
+  const rolesSource = Array.isArray(user.roles) ? user.roles : [];
+  const fallbackRole = (() => {
+    const roleType = typeof user.role_type === 'string' ? user.role_type : undefined;
+    const roleId = typeof user.role_id === 'string' ? user.role_id : undefined;
+    const name = typeof user.role_name === 'string' ? user.role_name : user.user_name;
+    if (!roleType && !roleId && !name) {
+      return null;
+    }
+    return {
+      role_type: roleType ?? roleId ?? '',
+      role_id: roleId,
+      name,
+      modules,
+    };
+  })();
+
+  const resolvedRoles = rolesSource.length > 0
+    ? rolesSource
+    : fallbackRole
+      ? [fallbackRole]
+      : [];
 
   return {
     id: user.user_id,
     name: user.user_name,
     phone: user.phone,
-    roles: roles.map((role) => ({
-      roleId: role.role_id,
-      name: role.name,
-      modules: Array.isArray(role.modules) ? role.modules : [],
-    })),
+    roles: resolvedRoles.map((role) => normalizeAuthRole(role)),
     modules,
   };
 };
@@ -56,7 +132,8 @@ const loadStoredUser = (): AuthUser | null => {
   }
 
   try {
-    return JSON.parse(raw) as AuthUser;
+    const parsed = JSON.parse(raw);
+    return normalizeAuthUser(parsed);
   } catch (error) {
     // eslint-disable-next-line no-console
     console.warn('Failed to parse stored user info:', error);
@@ -84,6 +161,8 @@ const clearStoredUser = (): void => {
   }
   window.localStorage.removeItem(USER_STORAGE_KEY);
   window.sessionStorage.removeItem(USER_STORAGE_KEY);
+  window.localStorage.removeItem('userId');
+  window.sessionStorage.removeItem('userId');
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -132,6 +211,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.info('[Auth] Access token updated:', response.token);
       }
       persistUser(user, preference);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('userId', user.id);
+        if (preference === 'session') {
+          window.sessionStorage.setItem('userId', user.id);
+        } else {
+          window.sessionStorage.removeItem('userId');
+        }
+      }
       authClient.startTokenAutoRefresh(response.expires_in);
       setState((prev) => ({
         user,

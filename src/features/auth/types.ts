@@ -1,7 +1,7 @@
 export type LoginType = 'mcn' | 'brand' | 'talent';
 
 export interface AuthRole {
-  roleId: string;
+  roleType: string;
   name: string;
   modules: string[];
 }

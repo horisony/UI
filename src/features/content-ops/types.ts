@@ -6,6 +6,8 @@ export type MentionCategoryKey =
   | 'trends'
   | 'inspirationSnippets';
 
+export type ConversationTabKey = 'daily' | 'commercial';
+
 export interface MentionCategory {
   key: MentionCategoryKey;
   label: string;

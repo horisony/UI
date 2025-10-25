@@ -69,7 +69,8 @@
   flex-direction: column;
   gap: 24px;
   padding: 32px 40px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .permission-main-header {

@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, Input, Segmented, Space, Tabs, Tooltip, Typography } from 'antd';
+import { Button, Card, Input, Space, Tabs, Tooltip, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import {
+  ArrowUpOutlined,
   PaperClipOutlined,
   PictureOutlined,
-  SendOutlined,
+  PauseOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
 import copy from '../constants/copy.zh-CN.json';
 import { designTokens } from '../constants/designTokens';
-import type { MentionCategory, MentionCategoryKey, QuickPromptKey } from '../types';
+import type { MentionCategory, MentionCategoryKey } from '../types';
 
 interface ContentInputPanelProps {
   onSendMessage: (message: string) => void;
   isGenerating: boolean;
   onStop: () => void;
-  hasMessages?: boolean;
 }
 
 const { Text } = Typography;
@@ -43,21 +43,14 @@ const mentionCategories: MentionCategory[] = [
   },
 ];
 
-const quickPromptOptions: { label: string; value: QuickPromptKey }[] = [
-  { label: copy.quickPrompts.shortVideo, value: 'shortVideo' },
-  { label: copy.quickPrompts.liveStream, value: 'liveStream' },
-];
-
 const ContentInputPanel: React.FC<ContentInputPanelProps> = ({
   onSendMessage,
   isGenerating,
   onStop,
-  hasMessages = false,
 }) => {
   const textAreaRef = useRef<TextAreaRef>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const [activePrompt, setActivePrompt] = useState<QuickPromptKey>('shortVideo');
   const [message, setMessage] = useState('');
   const [showMentionDropdown, setShowMentionDropdown] = useState(false);
   const [mentionPosition, setMentionPosition] = useState({ top: 0, left: 0 });
@@ -121,7 +114,7 @@ const ContentInputPanel: React.FC<ContentInputPanelProps> = ({
     const textareaRect = event.target.getBoundingClientRect();
     setMentionQuery(query);
     setMentionPosition({
-      top: hasMessages ? textareaRect.top - 220 : textareaRect.bottom + 8,
+      top: textareaRect.bottom + 8,
       left: textareaRect.left,
     });
     setShowMentionDropdown(true);
@@ -211,58 +204,82 @@ const ContentInputPanel: React.FC<ContentInputPanelProps> = ({
   ) : null;
 
   return (
-    <Card
-      bordered={false}
-      bodyStyle={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
-      style={{ width: '100%', boxShadow: designTokens.shadows.md }}
-    >
-      <Segmented
-        size="large"
-        options={quickPromptOptions}
-        value={activePrompt}
-        onChange={(value) => setActivePrompt(value as QuickPromptKey)}
-      />
-
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div
+        style={{
+          backgroundColor: designTokens.colors.white,
+          borderRadius: 20,
+          border: `1px solid ${designTokens.colors.gray[200]}`,
+          boxShadow: designTokens.shadows.sm,
+          padding: '20px 24px 16px',
+        }}
+      >
         <Input.TextArea
           ref={textAreaRef}
-          autoSize={{ minRows: 5, maxRows: 10 }}
+          autoSize={{ minRows: 4, maxRows: 10 }}
           value={message}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onDrop={handleDrop}
           placeholder={copy.placeholders.messageInput}
           disabled={isGenerating}
-          style={{ fontSize: 16 }}
+          bordered={false}
+          style={{
+            fontSize: 16,
+            lineHeight: 1.6,
+            padding: 0,
+            background: 'transparent',
+            boxShadow: 'none',
+          }}
         />
 
-        <Space align="center" style={{ justifyContent: 'space-between' }}>
-          <Space size="middle">
+        <Space align="center" style={{ justifyContent: 'space-between', width: '100%', marginTop: 12 }}>
+          <Space size={12}>
             <Tooltip title="上传附件">
-              <Button icon={<PaperClipOutlined />} />
+              <Button
+                type="text"
+                icon={<PaperClipOutlined />}
+                style={{ color: designTokens.colors.gray[500] }}
+              />
             </Tooltip>
             <Tooltip title="上传图片">
-              <Button icon={<PictureOutlined />} />
+              <Button
+                type="text"
+                icon={<PictureOutlined />}
+                style={{ color: designTokens.colors.gray[500] }}
+              />
             </Tooltip>
             <Tooltip title="上传视频">
-              <Button icon={<VideoCameraOutlined />} />
+              <Button
+                type="text"
+                icon={<VideoCameraOutlined />}
+                style={{ color: designTokens.colors.gray[500] }}
+              />
             </Tooltip>
           </Space>
 
-          <Button
-            type="primary"
-            icon={isGenerating ? undefined : <SendOutlined />}
-            onClick={isGenerating ? onStop : handleSend}
-            disabled={!message.trim() && !isGenerating}
-            danger={isGenerating}
-          >
-            {isGenerating ? '停止生成' : '发送'}
-          </Button>
+          <Tooltip title={isGenerating ? '停止生成' : '发送'}>
+            <Button
+              type="primary"
+              shape="circle"
+              icon={isGenerating ? <PauseOutlined /> : <ArrowUpOutlined />}
+              onClick={isGenerating ? onStop : handleSend}
+              disabled={!message.trim() && !isGenerating}
+              danger={isGenerating}
+              style={{
+                width: 44,
+                height: 44,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            />
+          </Tooltip>
         </Space>
-      </Space>
+      </div>
 
       {dropdown}
-    </Card>
+    </div>
   );
 };
 

@@ -1,11 +1,15 @@
-import { Button, Divider, List, Typography } from 'antd';
+import { useMemo, useState } from 'react';
+import { Button, Divider, List, Tabs, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import copy from '../constants/copy.zh-CN.json';
 import { designTokens } from '../constants/designTokens';
+import type { ConversationTabKey } from '../types';
 
 interface LeftSidebarProps {
   onNewConversation?: () => void;
   onSelectHistory?: (conversation: string) => void;
+  activeTab?: ConversationTabKey;
+  onTabChange?: (tab: ConversationTabKey) => void;
 }
 
 const { Title, Text } = Typography;
@@ -21,9 +25,42 @@ const sidebarStyle: React.CSSProperties = {
   height: '100%',
 };
 
-const LeftSidebar: React.FC<LeftSidebarProps> = ({ onNewConversation, onSelectHistory }) => {
+const LeftSidebar: React.FC<LeftSidebarProps> = ({
+  onNewConversation,
+  onSelectHistory,
+  activeTab: activeTabProp = 'daily',
+  onTabChange,
+}) => {
+  const activeTab = activeTabProp;
+  const historyConversations = copy.historyConversations as Partial<Record<ConversationTabKey, string[]>>;
+
+  const tabItems = useMemo(
+    () => [
+      { key: 'daily' as ConversationTabKey, label: copy.navigation.tabs.dailyCreation },
+      { key: 'commercial' as ConversationTabKey, label: copy.navigation.tabs.commercialCreation },
+    ],
+    [],
+  );
+
+  const [selectedConversations, setSelectedConversations] = useState<Record<ConversationTabKey, string | null>>({
+    daily: historyConversations.daily?.[0] ?? null,
+    commercial: historyConversations.commercial?.[0] ?? null,
+  });
+
+  const currentHistory = historyConversations[activeTab] ?? [];
+  const activeConversation = selectedConversations[activeTab];
+
   return (
     <div style={sidebarStyle}>
+      <Tabs
+        activeKey={activeTab}
+        onChange={(key) => onTabChange?.(key as ConversationTabKey)}
+        items={tabItems}
+        centered
+        size="small"
+        tabBarStyle={{ marginBottom: 16 }}
+      />
+
       <Button
         type="primary"
         icon={<PlusOutlined />}
@@ -34,20 +71,13 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ onNewConversation, onSelectHi
         {copy.navigation.newConversation}
       </Button>
 
-      <div>
-        <Title level={5} style={{ marginBottom: 12 }}>
-          {copy.navigation.competitorTracking}
-        </Title>
-        <Text type="secondary">{copy.navigation.commercialIntent}</Text>
-      </div>
-
       <div style={{ flex: 1, minHeight: 0 }}>
         <Title level={5} style={{ marginBottom: 12 }}>
           {copy.navigation.historyConversations}
         </Title>
         <Divider style={{ margin: '8px 0' }} />
         <List
-          dataSource={copy.historyConversations}
+          dataSource={currentHistory}
           rowKey={(item) => item}
           split={false}
           style={{ height: '100%' }}
@@ -59,12 +89,23 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ onNewConversation, onSelectHi
                 borderRadius: 8,
                 cursor: 'pointer',
                 transition: 'background-color 0.2s ease',
+                backgroundColor:
+                  item === activeConversation ? 'rgba(37, 99, 235, 0.12)' : 'transparent',
+                color: item === activeConversation ? designTokens.colors.primary : 'inherit',
               }}
-              onClick={() => onSelectHistory?.(item)}
+              onClick={() => {
+                setSelectedConversations((prev) => ({
+                  ...prev,
+                  [activeTab]: item,
+                }));
+                onSelectHistory?.(item);
+              }}
               onMouseEnter={(event) => {
+                if (item === activeConversation) return;
                 event.currentTarget.style.backgroundColor = designTokens.colors.gray[100];
               }}
               onMouseLeave={(event) => {
+                if (item === activeConversation) return;
                 event.currentTarget.style.backgroundColor = 'transparent';
               }}
             >

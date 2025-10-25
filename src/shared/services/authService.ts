@@ -11,12 +11,6 @@ export interface LoginRequestBody {
   login_type: string;
 }
 
-export interface RoleInfo {
-  role_id: string;
-  name: string;
-  modules: string[];
-}
-
 export interface LoginResponse {
   token: string;
   refresh_token: string;
@@ -25,8 +19,17 @@ export interface LoginResponse {
     user_id: string;
     user_name: string;
     phone: string;
-    roles: RoleInfo[];
-    modules: string[];
+    role_type?: string;
+    role_id?: string;
+    role_name?: string;
+    modules?: string[];
+    roles?: Array<{
+      role_type?: string;
+      role_id?: string;
+      role_name?: string;
+      name?: string;
+      modules?: string[];
+    }>;
   };
 }
 

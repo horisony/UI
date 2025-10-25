@@ -58,18 +58,23 @@
 }
 
 .new-chat-button {
-  border-radius: 16px;
-  font-size: 12px;
-  height: 32px;
-  padding: 0 16px;
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
   border: none;
-  box-shadow: 0 2px 4px rgba(24, 144, 255, 0.2);
-  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(24, 144, 255, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .new-chat-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(24, 144, 255, 0.3);
+  box-shadow: 0 8px 20px rgba(24, 144, 255, 0.24);
 }
 
 .conversations-list {
@@ -180,6 +185,14 @@
   gap: 16px;
 }
 
+.messages-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 40px 0;
+}
+
 .message-wrapper {
   display: flex;
   max-width: 70%;
@@ -200,11 +213,6 @@
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   max-width: 100%;
-}
-
-.message-card.user {
-  background-color: #1890ff;
-  border-color: #1890ff;
 }
 
 .message-card.user {
@@ -243,6 +251,285 @@
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
+}
+
+.chat-empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px 64px;
+  background: linear-gradient(120deg, rgba(24, 144, 255, 0.08), rgba(24, 144, 255, 0));
+}
+
+.empty-state-content {
+  width: 100%;
+  max-width: 720px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.prompt-title {
+  margin: 0;
+  font-weight: 700 !important;
+  color: #1f1f1f !important;
+}
+
+.prompt-subtitle {
+  font-size: 14px;
+}
+
+.prompt-card {
+  padding: 32px 40px;
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(24, 144, 255, 0.12);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border: 1px solid rgba(24, 144, 255, 0.1);
+}
+
+.prompt-input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prompt-input-wrapper.hero {
+  gap: 18px;
+}
+
+.prompt-input-wrapper.default {
+  background-color: transparent;
+}
+
+.prompt-textarea {
+  border-radius: 12px;
+  border: 1px solid #d9dfe8;
+  background-color: #ffffff;
+  padding: 12px 16px;
+  font-size: 14px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.prompt-textarea.default:focus,
+.prompt-textarea.default:hover {
+  border-color: #1890ff;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.16);
+}
+
+.prompt-textarea.hero {
+  border: none;
+  background: transparent;
+  padding: 8px 8px 0;
+  font-size: 16px;
+  min-height: 180px;
+  line-height: 1.65;
+  resize: none;
+}
+
+.prompt-textarea.hero:focus,
+.prompt-textarea.hero:hover {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+.prompt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.prompt-toolbar.hero {
+  padding-top: 8px;
+}
+
+.prompt-toolbar.default {
+  padding-top: 4px;
+}
+
+.toolbar-icon-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: #f0f2f5;
+  color: #5a5a5a;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.toolbar-icon-button:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: 2px;
+}
+
+.toolbar-icon-button.default:hover {
+  background-color: #1890ff;
+  color: #ffffff;
+}
+
+.toolbar-icon-button.hero {
+  width: 40px;
+  height: 40px;
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #5a5a5a;
+}
+
+.toolbar-icon-button.hero:hover {
+  background-color: #1890ff;
+  color: #ffffff;
+}
+
+.toolbar-icon-button.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prompt-send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prompt-send-button.default {
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.prompt-send-button.default[disabled] {
+  background-color: #d6e4ff !important;
+  border-color: #d6e4ff !important;
+}
+
+.prompt-send-button.hero {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+  border: none;
+  box-shadow: 0 12px 24px rgba(24, 144, 255, 0.25);
+}
+
+.prompt-send-button.hero[disabled] {
+  background: #d6e4ff;
+  box-shadow: none;
+}
+
+.attachment-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attachment-preview.hero {
+  justify-content: flex-start;
+}
+
+.attachment-tag {
+  border: none !important;
+  border-radius: 16px !important;
+  background-color: rgba(24, 144, 255, 0.12) !important;
+  color: #1677ff !important;
+  font-size: 12px;
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.attachment-tag .anticon {
+  font-size: 12px;
+}
+
+.attachment-tag .ant-tag-close-icon {
+  font-size: 10px;
+  color: #8c8c8c;
+}
+
+.attachment-tag .ant-tag-close-icon:hover {
+  color: #595959;
+}
+
+.attachment-tag.uploading {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+  color: #595959 !important;
+  cursor: default;
+}
+
+.attachment-tag.uploading .ant-spin {
+  margin-right: 6px;
+}
+
+.message-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.message-attachment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background-color: rgba(24, 144, 255, 0.12);
+  color: #1677ff;
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.message-attachment-link:hover {
+  background-color: rgba(24, 144, 255, 0.2);
+  color: #0958d9;
+}
+
+.message-attachment-link svg {
+  font-size: 14px;
+}
+
+.message-card.ai .message-attachment-link {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #5a5a5a;
+}
+
+.message-card.ai .message-attachment-link:hover {
+  background-color: rgba(24, 144, 255, 0.18);
+  color: #1677ff;
+}
+
+.suggested-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.suggested-prompt {
+  border-radius: 24px;
+  padding: 0 18px;
+  height: 38px;
+  font-size: 13px;
+  border-color: transparent;
+  background-color: rgba(24, 144, 255, 0.08);
+  color: #1677ff;
+  transition: all 0.2s ease;
+}
+
+.suggested-prompt:hover {
+  color: #ffffff;
+  background-color: #1890ff;
 }
 
 .ai-chat-error {
@@ -329,6 +616,14 @@
   
   .messages-container {
     padding: 16px;
+  }
+
+  .chat-empty-state {
+    padding: 32px 16px 48px;
+  }
+
+  .prompt-card {
+    padding: 24px;
   }
   
   .message-wrapper {

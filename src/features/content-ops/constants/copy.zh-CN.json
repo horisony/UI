@@ -1,9 +1,11 @@
 {
   "navigation": {
     "newConversation": "新建对话",
-    "competitorTracking": "竞品视频跟踪",
-    "historyConversations": "历史对话",
-    "commercialIntent": "商业化意向达成后，自动出现在对话列表"
+    "tabs": {
+      "dailyCreation": "日常创作",
+      "commercialCreation": "商单创作"
+    },
+    "historyConversations": "历史对话"
   },
   "tabs": {
     "shortVideo": "短视频文案",
@@ -44,10 +46,14 @@
     "参加得到新商学，王润宇讲的视频号的逻辑很清晰，值得学习，其中微信小店是一个必须开起来的，机会很大。",
     "参加得到新商学，王润宇讲的视频号的逻辑很清晰，值得学习，其中微信小店是一个必须开起来的，机会很大。"
   ],
-  "historyConversations": [
-    "羊毛袜带货",
-    "美妆带货",
-    "珀莱雅带货"
-  ]
+  "historyConversations": {
+    "daily": [
+      "羊毛袜带货",
+      "美妆带货"
+    ],
+    "commercial": [
+      "珀莱雅带货"
+    ]
+  }
 }
 
