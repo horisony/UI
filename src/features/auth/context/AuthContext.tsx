@@ -284,12 +284,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }) => {
       setState((prev) => ({ ...prev, loading: true }));
       try {
-        const response = await authService.loginWithCaptcha({
-          phone,
-          captcha: smsCode,
-          login_type: loginType,
-        });
-        applyLoginResult(response, rememberMe);
+        // DEMO MODE: bypass backend authentication and accept any credentials.
+        // Create a fake login response and apply it so the app works as a front-end demo.
+        const fakeResponse: LoginResponse = {
+          token: 'demo-access-token',
+          refresh_token: 'demo-refresh-token',
+          expires_in: 60 * 60, // 1 hour
+          user: {
+            user_id: phone || 'demo-user',
+            user_name: `demo-${phone || 'user'}`,
+            phone: phone || '0000000000',
+            // keep modules/roles empty for demo; app will handle missing fields gracefully
+            modules: [],
+            roles: [],
+          },
+        } as unknown as LoginResponse;
+        applyLoginResult(fakeResponse, rememberMe);
       } catch (error) {
         setState((prev) => ({ ...prev, loading: false }));
         throw error;
