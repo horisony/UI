@@ -58,8 +58,10 @@ const AuthenticatedApp: React.FC = () => {
       setActiveTab('content');
     } else if (pathname.startsWith('/commercial') || pathname.startsWith('/marketing-campaign')) {
       setActiveTab('commercial');
-    } else if (pathname.startsWith('/ai')) {
+    } else if (pathname.startsWith('/ai') && !pathname.startsWith('/ai-data-analysis-chat')) {
       setActiveTab('ai');
+    } else if (pathname.startsWith('/ai-data-analysis-chat')) {
+      setActiveTab('data'); // AI数据分析聊天属于数据管家模块
     } else {
       setActiveTab('data');
     }

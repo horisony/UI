@@ -2,11 +2,13 @@
   display: flex;
   height: 100vh;
   background-color: #f5f7fa;
+  min-width: 900px;
 }
 
 /* Sidebar Styles */
 .sidebar {
   width: 280px;
+  min-width: 210px;
   background-color: #ffffff;
   border-right: 1px solid #e8e8e8;
   display: flex;
@@ -23,33 +25,22 @@
   padding: 16px;
   border-bottom: 1px solid #f0f0f0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
+  flex-direction: column;
+  gap: 12px;
+  min-height: auto;
 }
 
-.sidebar-controls-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sidebar-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-}
 
 .sidebar-back-button {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
+  justify-content: flex-start;
+  width: 100%;
+  height: 36px;
   color: #595959;
   transition: all 0.2s ease;
+  padding: 0 12px;
+  font-size: 14px;
 }
 
 .sidebar-back-button:hover {
@@ -60,7 +51,7 @@
 .new-chat-button {
   width: 100%;
   height: 44px;
-  border-radius: 999px;
+  border-radius: 22px;
   font-size: 14px;
   font-weight: 500;
   border: none;
@@ -81,6 +72,16 @@
   flex: 1;
   overflow-y: auto;
   padding: 8px 0;
+}
+
+
+
+.conversations-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #262626;
+  margin-bottom: 12px;
+  padding: 0 4px;
 }
 
 .conversation-item {
@@ -124,62 +125,17 @@
   display: flex;
   flex-direction: column;
   transition: margin-left 0.3s ease;
+  padding: 20px
 }
 
 .chat-main.sidebar-collapsed {
   margin-left: 0;
 }
 
-.chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e8e8e8;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
-  min-height: 80px;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.back-button {
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-  color: #595959;
-  padding: 8px 12px;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
-}
-
-.back-button:hover {
-  color: #1890ff;
-  background-color: #f0f8ff;
-  border-color: #d6e4ff;
-}
-
-.chat-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #262626;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-}
 
 .messages-container {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -200,7 +156,7 @@
 }
 
 .message-wrapper.user {
-  align-self: flex-start;
+  align-self: flex-end;
 }
 
 .message-wrapper.ai {
@@ -213,11 +169,12 @@
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   max-width: 100%;
+  border: none;
 }
 
 .message-card.user {
-  background-color: #e6f7ff;
-  border-color: #91d5ff;
+  background-color: #D1E3FF;
+  border-radius: 12px 4px 12px 12px;
 }
 
 .message-card.user .ant-card-body {
@@ -226,7 +183,7 @@
 
 .message-card.ai {
   background-color: #ffffff;
-  border-color: #e8e8e8;
+  border-radius: 4px 12px 12px 12px;
 }
 
 .message-card.loading {
@@ -236,21 +193,11 @@
 
 /* Time styles removed as time is no longer displayed */
 
-.input-area {
-  padding: 16px 24px;
-  background-color: #ffffff;
-  border-top: 1px solid #e8e8e8;
-}
-
 .input-area .ant-input {
-  border-radius: 8px;
+  border-radius: 24px;
   font-size: 14px;
-}
-
-.input-area .ant-btn {
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .chat-empty-state {
@@ -259,12 +206,11 @@
   align-items: center;
   justify-content: center;
   padding: 48px 32px 64px;
-  background: linear-gradient(120deg, rgba(24, 144, 255, 0.08), rgba(24, 144, 255, 0));
+
 }
 
 .empty-state-content {
   width: 100%;
-  max-width: 720px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -282,73 +228,148 @@
 }
 
 .prompt-card {
-  padding: 32px 40px;
   border-radius: 20px;
   box-shadow: 0 16px 40px rgba(24, 144, 255, 0.12);
-  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
-  border: 1px solid rgba(24, 144, 255, 0.1);
+  background: transparent;
+  border: none;
+  width: 80%;
+  margin: 0 auto;
 }
 
-.prompt-input-wrapper {
+.prompt-card .ant-card-body {
+  background-color: #ffffff;
+  border-radius: 20px;
+}
+
+@media (max-width: 800px) {
+  .prompt-card {
+    width: 90%;
+  }
+}
+
+/* ===== 默认状态（Hero）输入框样式 - 完全独立 ===== */
+.hero-input-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.prompt-input-wrapper.hero {
   gap: 18px;
-}
-
-.prompt-input-wrapper.default {
-  background-color: transparent;
-}
-
-.prompt-textarea {
-  border-radius: 12px;
-  border: 1px solid #d9dfe8;
   background-color: #ffffff;
-  padding: 12px 16px;
-  font-size: 14px;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  border-radius: 12px;
+  position: relative;
 }
 
-.prompt-textarea.default:focus,
-.prompt-textarea.default:hover {
-  border-color: #1890ff;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.16);
+.hero-textarea {
+  border: none !important;
+  background: transparent !important;
+  font-size: 16px !important;
+  padding: 0 !important;
+  resize: none !important;
+  outline: none !important;
+  min-height: 180px !important;
+  height: 180px !important;
+  line-height: 1.65 !important;
+  box-shadow: none !important;
+  width: 100% !important;
 }
 
-.prompt-textarea.hero {
-  border: none;
-  background: transparent;
-  padding: 8px 8px 0;
-  font-size: 16px;
-  min-height: 180px;
-  line-height: 1.65;
-  resize: none;
+.hero-textarea:hover,
+.hero-textarea:focus {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
-.prompt-textarea.hero:focus,
-.prompt-textarea.hero:hover {
-  outline: none;
-  border: none;
-  box-shadow: none;
-}
-
-.prompt-toolbar {
+.hero-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-top: 16px;
 }
 
-.prompt-toolbar.hero {
-  padding-top: 8px;
+.hero-toolbar .toolbar-icon-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.prompt-toolbar.default {
-  padding-top: 4px;
+.hero-send-button {
+  margin-left: auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+  border: none;
+  box-shadow: 0 12px 24px rgba(24, 144, 255, 0.25);
 }
 
+.hero-send-button[disabled] {
+  background: #d6e4ff;
+  box-shadow: none;
+}
+
+/* ===== 聊天窗口状态输入框样式 - 完全独立 ===== */
+.chat-input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background-color: transparent;
+  position: relative;
+}
+
+.chat-input-container {
+  display: flex;
+  align-items: center;
+  background-color: #ffffff;
+  border-radius: 100px;
+  padding: 8px 12px;
+  box-shadow: none;
+  gap: 8px;
+}
+
+.chat-add-button {
+  border: none;
+  background: none;
+  padding: 4px;
+  color: #8c8c8c;
+}
+
+.chat-add-button:hover {
+  background-color: #f5f5f5;
+  color: #1890ff;
+}
+
+.chat-textarea {
+  flex: 1;
+  border: none !important;
+  background: transparent !important;
+  font-size: 14px !important;
+  padding: 8px 0 !important;
+  resize: none !important;
+  outline: none !important;
+  min-height: 24px !important;
+  max-height: 120px !important;
+  box-shadow: none !important;
+}
+
+.chat-textarea:hover,
+.chat-textarea:focus {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.chat-send-button {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.chat-send-button[disabled] {
+  background-color: #d6e4ff !important;
+  border-color: #d6e4ff !important;
+}
+
+/* ===== 工具栏图标样式 - 通用 ===== */
 .toolbar-icon-group {
   display: flex;
   align-items: center;
@@ -385,6 +406,13 @@
   color: #5a5a5a;
 }
 
+/* 覆盖Ant Design圆形按钮大小为40x40 */
+.ant-btn.ant-btn-circle {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+}
+
 .toolbar-icon-button.hero:hover {
   background-color: #1890ff;
   color: #ffffff;
@@ -393,38 +421,6 @@
 .toolbar-icon-button.disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.prompt-send-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.prompt-send-button.default {
-  height: 38px;
-  padding: 0 20px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.prompt-send-button.default[disabled] {
-  background-color: #d6e4ff !important;
-  border-color: #d6e4ff !important;
-}
-
-.prompt-send-button.hero {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
-  border: none;
-  box-shadow: 0 12px 24px rgba(24, 144, 255, 0.25);
-}
-
-.prompt-send-button.hero[disabled] {
-  background: #d6e4ff;
-  box-shadow: none;
 }
 
 .attachment-preview {
@@ -510,21 +506,33 @@
 }
 
 .suggested-prompts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
   justify-content: center;
+  margin: 0 auto;
+  width: 80%;
+}
+
+@media (max-width: 800px) {
+  .suggested-prompts {
+    width: 90%;
+  }
 }
 
 .suggested-prompt {
-  border-radius: 24px;
-  padding: 0 18px;
-  height: 38px;
+  border-radius: 8px;
+  padding: 0 16px;
+  height: 40px;
   font-size: 13px;
-  border-color: transparent;
-  background-color: rgba(24, 144, 255, 0.08);
-  color: #1677ff;
+  border: 1px solid #1890ff;
+  background-color: transparent;
+  color: #1890ff;
   transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 .suggested-prompt:hover {
@@ -565,15 +573,33 @@
 
 /* List item custom styling */
 .conversations-list .ant-list-item-meta-avatar {
-  margin-right: 8px;
+  display: none;
 }
 
 .conversations-list .ant-list-item-meta-content {
   min-width: 0;
+  text-align: left;
 }
 
 .conversations-list .ant-list-item-action {
-  margin-left: 8px;
+  display: none;
+}
+
+.conversations-list .ant-list-item {
+  border-bottom: none;
+  padding: 12px 16px;
+}
+
+.conversations-list .ant-list-item:hover {
+  background-color: #E7EEFD;
+}
+
+.conversations-list .ant-list-item:hover .ant-list-item-action {
+  display: block;
+}
+
+.conversations-list .ant-list-item.active {
+  background-color: #E7EEFD;
 }
 
 /* Responsive Design */
@@ -628,10 +654,6 @@
   
   .message-wrapper {
     max-width: 90%;
-  }
-  
-  .input-area {
-    padding: 12px 16px;
   }
 }
 

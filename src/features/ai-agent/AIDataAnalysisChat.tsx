@@ -12,7 +12,8 @@ import {
   PaperClipOutlined,
   PictureOutlined,
   VideoCameraOutlined,
-  ArrowUpOutlined
+  ArrowUpOutlined,
+  ArrowRightOutlined
 } from '@ant-design/icons';
 import useAuth from '../auth/hooks/useAuth';
 import aiDataAnalysisChatService, {
@@ -34,12 +35,18 @@ const DEFAULT_CONTEXT_CONFIG = {
 };
 
 const SUGGESTED_PROMPTS: string[] = [
-  '帮我分析近30天核心账号的粉丝增长趋势',
-  '找出最近互动率下降的达人并给出可能原因',
-  '根据上月数据推荐值得重点跟进的达人',
-  '统计各平台粉丝转化率最高的内容类型',
-  '请比较最近三场直播的GMV变化并分析亮点',
-  '预测下周抖音主账号的粉丝增长区间',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
+  '为什么最近萌叔涨粉变慢了',
 ];
 
 type AttachmentKind = 'file' | 'image' | 'video';
@@ -315,7 +322,7 @@ const AIDataAnalysisChat: React.FC = () => {
   setHasActiveSession(mappedMessages.length > 0);
   setIsNewSessionDraft(false);
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '加载消息失败');
+      // 静默处理错误
     } finally {
       setIsMessagesLoading(false);
     }
@@ -363,7 +370,7 @@ const AIDataAnalysisChat: React.FC = () => {
 
         return true;
       } catch (error) {
-        message.error(error instanceof Error ? error.message : '加载对话列表失败');
+        // 静默处理错误
         return false;
       }
     },
@@ -376,8 +383,18 @@ const AIDataAnalysisChat: React.FC = () => {
       return;
     }
 
-    setChatSession(null);
-    setCurrentSessionId(null);
+    const newSessionId = `temp-${Date.now()}`;
+    const newSession: ChatSession = {
+      sessionId: newSessionId,
+      title: '新对话',
+      status: 'active',
+      scenario: 'data_analysis',
+      createdAt: new Date().toISOString(),
+    };
+    
+    setConversations(prev => [newSession, ...prev]);
+    setChatSession(newSession);
+    setCurrentSessionId(newSessionId);
     setMessages([]);
     setContextSummary(null);
     setPendingAttachments([]);
@@ -418,9 +435,9 @@ const AIDataAnalysisChat: React.FC = () => {
       if (!hasSessions) {
         handleCreateSession();
       }
-      message.success('对话已删除');
+      // 静默删除
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '删除对话失败');
+      // 静默处理错误
     } finally {
       setIsSessionsLoading(false);
     }
@@ -500,7 +517,7 @@ const AIDataAnalysisChat: React.FC = () => {
         onSuccess?.(attachment as unknown as Record<string, unknown>, actualFile);
       } catch (error) {
         onError?.(error instanceof Error ? error : new Error('上传附件失败'));
-        message.error(error instanceof Error ? error.message : '上传附件失败');
+        // 静默处理错误
       } finally {
         setIsUploadingAttachment(false);
       }
@@ -615,131 +632,33 @@ const AIDataAnalysisChat: React.FC = () => {
       return;
     }
 
-    const previousActiveState = hasActiveSession;
-    const contentToSend = trimmed;
-    const attachmentsPayload = pendingAttachments.map<ChatAttachment>((attachment) => ({
-      type: attachment.type,
-      url: attachment.url,
-      metadata: {
-        ...(attachment.metadata ?? {}),
-        name: attachment.name,
-        size: attachment.size,
-        mimeType: attachment.mimeType,
-      },
-    }));
+    const now = new Date().toISOString();
+    const optimisticId = `temp-${Date.now()}`;
+    const optimisticMessage: ChatMessage = {
+      id: optimisticId,
+      content: trimmed,
+      sender: 'user',
+      timestamp: now,
+      isPending: false,
+    };
 
-    const optimisticAttachments: AttachmentDisplay[] = pendingAttachments.map((attachment) => ({
-      ...attachment,
-      metadata: {
-        ...(attachment.metadata ?? {}),
-        name: attachment.name,
-        size: attachment.size,
-        mimeType: attachment.mimeType,
-      },
-    }));
+    // 添加用户消息
+    setMessages((prev) => [...prev, optimisticMessage]);
+    setInputValue('');
+    setHasActiveSession(true);
+    setIsNewSessionDraft(false);
 
-    let sessionId = chatSession?.sessionId ?? null;
-    let activeSession = chatSession ?? null;
-    let optimisticId: string | null = null;
-
-    const hadExistingSession = Boolean(sessionId);
-
-    setIsSending(true);
-
-    try {
-      if (!sessionId) {
-        const creationResponse = await aiDataAnalysisChatService.createSession({
-          title: '新对话',
-          scenario: 'data_analysis',
-          context_config: DEFAULT_CONTEXT_CONFIG,
-        });
-
-        if (creationResponse.code !== 200 || !creationResponse.data) {
-          throw new Error(creationResponse.message ?? '创建对话失败');
-        }
-
-        const newSession = mapApiSession(creationResponse.data);
-        sessionId = newSession.sessionId;
-        activeSession = newSession;
-        setChatSession(newSession);
-        setCurrentSessionId(sessionId);
-        setIsNewSessionDraft(false);
-        setConversations((prev) => {
-          const filtered = prev.filter((conversation) => conversation.sessionId !== sessionId);
-          return [newSession, ...filtered];
-        });
-      } else {
-        setIsNewSessionDraft(false);
-      }
-
-      const now = new Date().toISOString();
-      optimisticId = `temp-${Date.now()}`;
-      const optimisticMessage: ChatMessage = {
-        id: optimisticId,
-        content: contentToSend,
-        sender: 'user',
-        timestamp: now,
-        isPending: true,
-        attachments: optimisticAttachments,
+    // 模拟AI回复
+    setTimeout(() => {
+      const aiMessage: ChatMessage = {
+        id: `ai-${Date.now()}`,
+        content: '这是一个模拟的AI回复。实际应用中这里会显示AI的分析结果。',
+        sender: 'ai',
+        timestamp: new Date().toISOString(),
+        isPending: false,
       };
-
-      setMessages((prev) => [...prev, optimisticMessage]);
-      setInputValue('');
-      setHasActiveSession(true);
-
-      const response = await aiDataAnalysisChatService.sendMessage(sessionId!, {
-        content: contentToSend,
-        message_type: 'text',
-        attachments: attachmentsPayload.length > 0 ? attachmentsPayload : undefined,
-        options: {
-          enable_search: true,
-          enable_code_generation: true,
-          priority: 'normal',
-        },
-      });
-
-      if (response.code !== 200 || !response.data) {
-        throw new Error(response.message ?? '发送消息失败');
-      }
-
-      if (attachmentsPayload.length > 0) {
-        setPendingAttachments([]);
-      }
-
-      await loadMessages(sessionId!);
-      void loadSessions(sessionId!, { loadMessagesForSelection: false });
-
-      const shouldRename = (activeSession?.title ?? '新对话') === '新对话';
-      if (shouldRename) {
-        const newTitle = contentToSend.length > 20 ? `${contentToSend.slice(0, 20)}...` : contentToSend;
-
-        setChatSession((prev) => (prev ? { ...prev, title: newTitle } : prev));
-        setConversations((prev) =>
-          prev.map((session) => (session.sessionId === sessionId ? { ...session, title: newTitle } : session)),
-        );
-
-        const payload: UpdateSessionPayload = { title: newTitle };
-        void aiDataAnalysisChatService
-          .updateSession(sessionId!, payload)
-          .catch((error) => {
-            // eslint-disable-next-line no-console
-            console.warn('更新会话标题失败:', error);
-          });
-      }
-    } catch (error) {
-      if (optimisticId) {
-        setMessages((prev) => prev.filter((messageEntry) => messageEntry.id !== optimisticId));
-      }
-      setHasActiveSession(previousActiveState);
-      if (!hadExistingSession && !sessionId) {
-        setIsNewSessionDraft(true);
-        setChatSession(null);
-        setCurrentSessionId(null);
-      }
-      message.error(error instanceof Error ? error.message : '发送消息失败');
-    } finally {
-      setIsSending(false);
-    }
+      setMessages((prev) => [...prev, aiMessage]);
+    }, 1000);
   };
 
   useEffect(() => {
@@ -798,40 +717,67 @@ const AIDataAnalysisChat: React.FC = () => {
     isUploadingAttachment ||
     (!chatSession && !isNewSessionDraft);
 
-  const renderInputControls = (variant: 'default' | 'hero' = 'default') => {
-    const autoSize = variant === 'hero' ? { minRows: 6, maxRows: 12 } : { minRows: 1, maxRows: 4 };
-    const sendIcon = variant === 'hero' ? <ArrowUpOutlined /> : <SendOutlined />;
-    const wrapperClass = `prompt-input-wrapper ${variant}`;
-    const textareaClass = `prompt-textarea ${variant}`;
-    const toolbarClass = `prompt-toolbar ${variant}`;
-    const sendButtonClass = `prompt-send-button ${variant}`;
-
+  // 默认状态（空状态）的输入框组件 - 完全独立
+  const renderHeroInputControls = () => {
     return (
-      <div className={wrapperClass}>
+      <div className="hero-input-wrapper">
         <TextArea
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyPress={handleKeyPress}
           placeholder="输入你想分析的达人数据"
-          autoSize={autoSize}
-          className={textareaClass}
+          autoSize={{ minRows: 6, maxRows: 12 }}
+          className="hero-textarea"
           disabled={isSending}
         />
-        {renderAttachmentPreview(variant)}
-        <div className={toolbarClass}>
-          {renderUploadButtons(variant)}
+        <div className="hero-toolbar">
+          {renderUploadButtons('hero')}
           <Button
             type="primary"
-            shape={variant === 'hero' ? 'circle' : undefined}
-            icon={sendIcon}
+            shape="circle"
+            icon={<ArrowUpOutlined />}
             onClick={handleSendMessage}
             disabled={isSendDisabled}
-            className={sendButtonClass}
+            className="hero-send-button"
             loading={isSending}
-          >
-            {variant === 'hero' ? null : '发送'}
-          </Button>
+          />
         </div>
+        {renderAttachmentPreview('hero')}
+      </div>
+    );
+  };
+
+  // 聊天窗口状态的输入框组件 - 完全独立
+  const renderChatInputControls = () => {
+    return (
+      <div className="chat-input-wrapper">
+        <div className="chat-input-container">
+          <Button
+            type="text"
+            icon={<PlusOutlined />}
+            className="chat-add-button"
+            onClick={() => {/* TODO: 添加附件功能 */}}
+          />
+          <TextArea
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="发消息"
+            autoSize={{ minRows: 1, maxRows: 4 }}
+            className="chat-textarea"
+            disabled={isSending}
+          />
+          <Button
+            type="primary"
+            shape="circle"
+            icon={<SendOutlined />}
+            onClick={handleSendMessage}
+            disabled={isSendDisabled}
+            className="chat-send-button"
+            loading={isSending}
+          />
+        </div>
+        {renderAttachmentPreview('default')}
       </div>
     );
   };
@@ -862,118 +808,80 @@ const AIDataAnalysisChat: React.FC = () => {
       {/* Sidebar */}
       <div className={`sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          <div className="sidebar-controls-left">
-            <Button
-              type="text"
-              icon={sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="sidebar-toggle"
-            />
-            {sidebarCollapsed && (
+          {!sidebarCollapsed && (
+            <>
               <Button
                 type="text"
                 icon={<ArrowLeftOutlined />}
                 onClick={() => navigate('/data')}
                 className="sidebar-back-button"
-                title="返回数据分析"
-              />
-            )}
-          </div>
-          {!sidebarCollapsed && (
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={handleCreateSession}
-              className="new-chat-button"
-            >
-              开启新对话
-            </Button>
+              >
+                返回
+              </Button>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleCreateSession}
+                className="new-chat-button"
+              >
+                新建对话
+              </Button>
+            </>
           )}
         </div>
 
         {!sidebarCollapsed && (
           <div className="conversations-list">
-            <List
-              size="small"
-              dataSource={conversations}
-              loading={isSessionsLoading}
-              renderItem={(conversation) => (
-                <List.Item
-                  key={conversation.sessionId}
-                  className={`conversation-item ${hasActiveSession && currentSessionId === conversation.sessionId ? 'active' : ''}`}
-                  onClick={() => loadConversation(conversation.sessionId)}
-                  actions={[
-                    <Popconfirm
-                      key="delete"
-                      title="确定删除这个对话吗？"
-                      onConfirm={() => deleteConversation(conversation.sessionId)}
-                      onCancel={(e) => e?.stopPropagation()}
-                    >
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<DeleteOutlined />}
-                        onClick={(e) => e.stopPropagation()}
-                        className="delete-button"
-                      />
-                    </Popconfirm>
-                  ]}
-                >
-                  <List.Item.Meta
-                    avatar={<Avatar icon={<MessageOutlined />} size="small" />}
-                    title={
-                      <Text ellipsis className="conversation-title">
-                        {conversation.title}
-                      </Text>
-                    }
-                    description={
-                      <Space size={8} direction="horizontal">
-                        <Text type="secondary" style={{ fontSize: 12 }}>
-                          {formatTimestamp(conversation.createdAt)}
+            <div className="conversations-section">
+              <div className="conversations-section-title">历史对话</div>
+              <List
+                size="small"
+                dataSource={conversations}
+                loading={isSessionsLoading}
+                renderItem={(conversation) => (
+                  <List.Item
+                    key={conversation.sessionId}
+                    className={`conversation-item ${conversations.indexOf(conversation) === 0 ? 'active' : ''}`}
+                    onClick={() => loadConversation(conversation.sessionId)}
+                    actions={[
+                      <Popconfirm
+                        key="delete"
+                        title="确定删除这个对话吗？"
+                        onConfirm={() => deleteConversation(conversation.sessionId)}
+                        onCancel={(e) => e?.stopPropagation()}
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<DeleteOutlined />}
+                          onClick={(e) => e.stopPropagation()}
+                          className="delete-button"
+                        />
+                      </Popconfirm>
+                    ]}
+                  >
+                    <List.Item.Meta
+                      avatar={<Avatar icon={<MessageOutlined />} size="small" />}
+                      title={
+                        <Text ellipsis className="conversation-title">
+                          {conversation.title}
                         </Text>
-                        {typeof conversation.messageCount === 'number' && (
-                          <Text type="secondary" style={{ fontSize: 12 }}>
-                            消息 {conversation.messageCount}
-                          </Text>
-                        )}
-                      </Space>
-                    }
-                  />
-                </List.Item>
-              )}
-              locale={{ emptyText: '暂无对话历史' }}
-            />
+                      }
+                    />
+                  </List.Item>
+                )}
+                locale={{ emptyText: '暂无对话历史' }}
+              />
+            </div>
           </div>
         )}
       </div>
 
       {/* Main Chat Area */}
       <div className={`chat-main ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-        {/* Header */}
-        <div className="chat-header">
-          <div className="header-left">
-            <Button 
-              type="text" 
-              icon={<ArrowLeftOutlined />}
-              onClick={() => navigate('/data')}
-              className="back-button"
-            >
-              返回数据分析
-            </Button>
-            <Title level={4} className="chat-title">
-              {chatSession?.title ?? (isNewSessionDraft ? '新对话' : 'AI数据分析助手')}
-            </Title>
-          </div>
-          <div className="user-info">
-            <Text type="secondary">当前用户：{user.name}</Text>
-            <Text type="secondary" style={{ marginLeft: 16 }}>
-              角色：{userRoleLabel}
-            </Text>
-          </div>
-        </div>
 
         {/* Messages Container */}
-        {!hasMessages ? (
+        {!hasMessages && !isSending ? (
           <div className="chat-empty-state">
             {isMessagesLoading ? (
               <Spin tip="加载消息中..." />
@@ -982,21 +890,20 @@ const AIDataAnalysisChat: React.FC = () => {
                 <Title level={3} className="prompt-title">
                   一句话做数据分析
                 </Title>
-                <Text type="secondary" className="prompt-subtitle">
-                  描述你的问题或想要分析的达人数据，AI 将为你生成洞察
-                </Text>
+                
                 <Card className="prompt-card" bordered={false}>
-                  {renderInputControls('hero')}
+                  {renderHeroInputControls()}
                 </Card>
                 <div className="suggested-prompts">
-                  {SUGGESTED_PROMPTS.map((prompt) => (
+                  {SUGGESTED_PROMPTS.map((prompt, index) => (
                     <Button
-                      key={prompt}
+                      key={`${prompt}-${index}`}
                       type="default"
                       className="suggested-prompt"
                       onClick={() => handleSuggestionSelect(prompt)}
                     >
                       {prompt}
+                      <ArrowRightOutlined style={{ fontSize: '12px' }} />
                     </Button>
                   ))}
                 </div>
@@ -1042,9 +949,6 @@ const AIDataAnalysisChat: React.FC = () => {
                               ))}
                             </div>
                           )}
-                          <Text type="secondary" style={{ fontSize: 12 }}>
-                            {messageEntry.isPending ? '发送中…' : formatTimestamp(messageEntry.timestamp)}
-                          </Text>
                         </Space>
                       </Card>
                     </div>
@@ -1083,33 +987,12 @@ const AIDataAnalysisChat: React.FC = () => {
             )}
 
             <div className="input-area">
-              {renderInputControls()}
+              {renderChatInputControls()}
             </div>
           </>
         )}
       </div>
 
-      {/* Debug Info (for development) */}
-      {process.env.NODE_ENV === 'development' && (
-        <Card 
-          size="small" 
-          title="调试信息" 
-          style={{ 
-            position: 'fixed', 
-            bottom: 120, 
-            right: 20, 
-            width: 300,
-            fontSize: '12px',
-            zIndex: 1000
-          }}
-        >
-          <Text>Session ID: {chatSession?.sessionId ?? '—'}</Text><br/>
-          <Text>Status: {chatSession?.status ?? '—'}</Text><br/>
-          <Text>Scenario: {chatSession?.scenario ?? '—'}</Text><br/>
-          <Text>Messages Loaded: {messages.length}</Text><br/>
-          <Text>Context Keys: {contextSummary ? Object.keys(contextSummary).length : 0}</Text>
-        </Card>
-      )}
     </div>
   );
 };
