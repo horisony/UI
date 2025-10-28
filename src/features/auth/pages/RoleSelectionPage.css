@@ -17,7 +17,6 @@
 .role-selection-header {
   display: flex;
   justify-content: flex-start;
-  margin-bottom: 80px;
 }
 
 .role-selection-logo {
@@ -37,8 +36,8 @@
 .role-selection-card {
   border-radius: 16px;
   border: none !important;
-  backdrop-filter: blur(6px);
-  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.15) !important;
   padding: 4px;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
@@ -49,7 +48,8 @@
 }
 
 .role-selection-card .ant-card-body {
-  padding: 20px !important;
+  padding: 0 !important;
+  color: #ffffff !important;
 }
 
 @media (max-width: 768px) {

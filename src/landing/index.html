@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landing Page</title>
+    <link rel="stylesheet" href="LandingPage.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            overflow-x: hidden;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        button {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-page">
+        <!-- Header -->
+        <header class="landing-header">
+            <div class="landing-header-content">
+                <div class="landing-logo-section">
+                    <img src="PLUSLOGO.png" alt="PLUSMCN" class="landing-logo-img">
+                    <span class="landing-logo-text">PLUSMCN</span>
+                </div>
+                <nav class="landing-nav">
+                    <button class="landing-nav-item active" onclick="scrollToSection('hero')">首页</button>
+                    <button class="landing-nav-item" onclick="scrollToSection('team')">团队</button>
+                    <button class="landing-nav-item" onclick="scrollToSection('footer')">联系</button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="landing-content">
+            <!-- Hero Section -->
+            <section class="hero-section" id="hero">
+                <!-- 背景视频 -->
+                <video class="hero-video" autoplay muted loop playsinline>
+                    <source src="veo3bg.mp4" type="video/mp4">
+                </video>
+                <div class="hero-content">
+                    <h1 class="hero-title">PLUSCO</h1>
+                    <p class="hero-subtitle">Give you a plus co-founder</p>
+                    <button class="hero-button" onclick="scrollToSection('team')">登录</button>
+                </div>
+            </section>
+
+            <!-- Team Section -->
+            <section class="team-section" id="team">
+                <h2 class="team-title">我们的团队</h2>
+                <div class="team-grid">
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                        <h3 class="team-member-name">Flora</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">PLUSCO创始人&CEO</p>
+                            <p class="team-member-bio-line">• 前字节跳动MCN及达人生态管理</p>
+                            <p class="team-member-bio-line">• 联合国气候大会ESG中国青年代表</p>
+                            <p class="team-member-bio-line">• 前上海袋走网络科技CEO</p>
+                            <p class="team-member-bio-line">• 曾任上海投资战略委员会董助</p>
+                            <p class="team-member-bio-line">• 曾任上海浦东人民广播电台主持人</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                        <h3 class="team-member-name">Jett</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">CTO</p>
+                            <p class="team-member-bio-line">• 前Tiktok达人商家高级算法专家</p>
+                            <p class="team-member-bio-line">• 前阿里巴巴搜索算法专家</p>
+                            <p class="team-member-bio-line">• 前抖音推荐算法专家</p>
+                            <p class="team-member-bio-line">• 数据驱动定义抖音优质内容供给标准</p>
+                            <p class="team-member-bio-line">• 设计系统帮助百万达人成长跃迁</p>
+                            <p class="team-member-bio-line">• 创新匹配算法大幅提升达人&商家收入</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);"></div>
+                        <h3 class="team-member-name">Baoling</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">CPO</p>
+                            <p class="team-member-bio-line">• 前腾讯高级交互设计师</p>
+                            <p class="team-member-bio-line">• 前智己汽车资深AI产品经理</p>
+                            <p class="team-member-bio-line">• 得到新商学AI讲师</p>
+                            <p class="team-member-bio-line">• 百度AIGC高级工程师认证</p>
+                            <p class="team-member-bio-line">• 3个企业创新一等奖</p>
+                            <p class="team-member-bio-line">• 发明专利AI生成高保真UI原型</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);"></div>
+                        <h3 class="team-member-name">刘强</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">运营经理</p>
+                            <p class="team-member-bio-line">增长与营销</p>
+                            <p class="team-member-bio-line">社区建设者</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);"></div>
+                        <h3 class="team-member-name">陈静</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">后端工程师</p>
+                            <p class="team-member-bio-line">云架构专家</p>
+                            <p class="team-member-bio-line">性能优化达人</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);"></div>
+                        <h3 class="team-member-name">赵伟</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">数据科学家</p>
+                            <p class="team-member-bio-line">AI与机器学习</p>
+                            <p class="team-member-bio-line">算法研究员</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);"></div>
+                        <h3 class="team-member-name">孙丽</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">测试主管</p>
+                            <p class="team-member-bio-line">质量保障专家</p>
+                            <p class="team-member-bio-line">自动化测试</p>
+                        </div>
+                    </div>
+
+                    <div class="team-member-card">
+                        <div class="team-member-avatar" style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);"></div>
+                        <h3 class="team-member-name">周杰</h3>
+                        <div class="team-member-bio">
+                            <p class="team-member-bio-line">客户成功经理</p>
+                            <p class="team-member-bio-line">客户关系专家</p>
+                            <p class="team-member-bio-line">服务体验优化</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="landing-footer" id="footer">
+            <div class="landing-footer-content">
+                <p>&copy; 2025 红色品牌. 版权所有.</p>
+                <p>联系邮箱: contact@example.com</p>
+                <p>地址: 中国 · 北京 · 朝阳区</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // 平滑滚动到指定区域
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            // 更新导航按钮的active状态
+            document.querySelectorAll('.landing-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        // 监听滚动事件，更新导航状态
+        window.addEventListener('scroll', () => {
+            const sections = ['hero', 'team', 'footer'];
+            const scrollPos = window.scrollY + 100;
+
+            sections.forEach(sectionId => {
+                const section = document.getElementById(sectionId);
+                if (section) {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.offsetHeight;
+
+                    if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+                        document.querySelectorAll('.landing-nav-item').forEach(item => {
+                            item.classList.remove('active');
+                        });
+                        
+                        const navItems = document.querySelectorAll('.landing-nav-item');
+                        const index = sections.indexOf(sectionId);
+                        if (navItems[index]) {
+                            navItems[index].classList.add('active');
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+

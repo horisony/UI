@@ -29,6 +29,7 @@ const containerStyle: React.CSSProperties = {
   maxWidth: 1280,
   margin: '0 auto',
   padding: '24px 24px 32px',
+  backgroundColor: '#F6F7FA',
 };
 
 const DataAnalyticsPage: React.FC = () => {

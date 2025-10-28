@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Col, Row, Space, Typography } from 'antd';
+import { Card, Col, Row, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
 import type { LoginType } from '../types';
@@ -44,23 +44,15 @@ const RoleSelectionPage: React.FC = () => {
     <div className="role-selection-page">
       <div className="role-selection-overlay">
         <header className="role-selection-header">
-          <Space align="center" size={16}>
-            <img src="/brand/PLUSCO-logo.png" alt="PlusCo" className="role-selection-logo" />
-            <div>
-              <Title level={3} style={{ margin: 0, color: '#ffffff' }}>
-                PlusCo
-              </Title>
-              <Paragraph style={{ margin: 0, color: '#ffffffb3' }}>Give you a plus cofounder</Paragraph>
-            </div>
-          </Space>
+          <img src="/plusco_logo.png" alt="PlusCo" className="role-selection-logo" />
         </header>
 
         <main className="role-selection-content">
           <Title level={2} style={{ color: '#ffffff', textAlign: 'center', marginBottom: 8 }}>
-            请选择你的角色
+            PlusCo
           </Title>
           <Paragraph style={{ color: '#ffffffb3', textAlign: 'center', marginBottom: 32 }}>
-            帮助我们为您定制最合适的智能助手体验
+            Give you a plus co-founder
           </Paragraph>
           <Row gutter={[24, 24]} justify="center">
             {roleOptions.map((role) => (
